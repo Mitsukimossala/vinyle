@@ -191,6 +191,11 @@ body.t-platine .ic{background:rgba(255,255,255,.55)!important;border-color:rgba(
 #crate.fx-b #recs{transition:transform .9s cubic-bezier(.2,1.3,.3,1) .12s,opacity .4s}
 #crate.fx-b.closed #recs{transform:translateY(40%) scale(.82);opacity:0}
 #crate.fx-b:not(.closed) #recs{transform:translateY(-8%) scale(1.08)}
+
+body.free #controls{opacity:.28;pointer-events:none}
+body.free #bar{pointer-events:none}
+body.free #arm{pointer-events:none}
+#freeNote{font-size:12px;opacity:.65;text-align:center;margin-top:8px;line-height:1.35}
 </style>
 <link rel="apple-touch-icon" id="ati" href="apple-touch-icon.png"><link rel="icon" id="fav" href="icon-192.png"><script>(function(){var n=localStorage.getItem("icon");if(n&&n!=="2"){document.getElementById("ati").href="ic"+n+".png";document.getElementById("fav").href="ic"+n+".png"}})()</script><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Vinyle">
 </head>
@@ -360,12 +365,17 @@ async function token(){
   if(LS.getItem("rt")){try{await tokenReq({grant_type:"refresh_token",refresh_token:LS.getItem("rt"),client_id:CID()});return LS.getItem("at")}catch(e){}}
   LS.removeItem("at");LS.removeItem("rt");showLogin();throw new Error("auth");
 }
+let FREE=false;
+function applyFree(){document.body.classList.toggle("free",FREE);if(FREE&&!$("freeNote")){const n=document.createElement("div");n.id="freeNote";n.textContent="Contrôles réservés à Spotify Premium : la musique s'ouvre dans Spotify";$("controls").after(n)}}
+function openInSpotify(it){let uri=it.ctx||(it.uris&&it.uris[0]);if(!uri)return;const p=uri.split(":");const web="https://open.spotify.com/"+p[1]+"/"+p[2];
+  toast("Ouverture dans Spotify…");location.href=uri;setTimeout(()=>{if(!document.hidden)location.href=web},1200)}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&typeof poll==="function")setTimeout(poll,400)});
 async function api(path,opt={}){
   const t=await token();
   const r=await fetch("https://api.spotify.com/v1"+path,{...opt,headers:{Authorization:"Bearer "+t,...(opt.headers||{})}});
   if(r.status===401){LS.removeItem("at");LS.setItem("exp",0);return api(path,opt)}
   if(r.status===204)return null;
-  if(r.status===403){toast("Spotify Premium requis pour les boutons");return null}
+  if(r.status===403){if(!FREE){FREE=true;applyFree()}toast("Contrôles réservés à Spotify Premium");return null}
   if(r.status===404){toast("Ouvre Spotify et lance un son d'abord");return null}
   if(!r.ok){return null}
   const tx=await r.text();return tx?JSON.parse(tx):null;
@@ -482,6 +492,7 @@ async function dropOn(it){
   if(it.img){const u=`url("${it.img}")`;$("label").style.backgroundImage=u;$("cover").style.backgroundImage=u;$("bg").style.backgroundImage=u;coverColors(it.img)}
   const dk=$("deck");dk.classList.remove("drop");void dk.offsetWidth;dk.classList.add("drop");setTimeout(()=>dk.classList.remove("drop"),800);
   graceUntil=performance.now()+6000;setTimeout(()=>setPlaying(true),700);
+  if(FREE){openInSpotify(it);return}
   await startPlay(it.ctx?{context_uri:it.ctx}:{uris:it.uris.slice(0,50)});
 }
 async function startPlay(body){
@@ -621,6 +632,7 @@ function demo(){render({is_playing:true,progress_ms:84000,device:{name:"iPhone"}
   if(!CID()){showSetup();return}
   if(!LS.getItem("rt")&&!LS.getItem("at")){showLogin();return}
   $("overlay").classList.remove("show");
+  api("/me").then(m=>{if(m&&m.product&&m.product!=="premium"){FREE=true;applyFree()}});
   poll();setInterval(()=>{if(!document.hidden)poll()},2500);
 })();
 </script>
