@@ -722,6 +722,97 @@ async function makeRecap(days){
   return new Promise(r=>c.toBlob(r,"image/png"));
 }
 
+/* ---------- cartes (ticket, cassette, polaroid, enveloppe) ---------- */
+async function makeCard(kind,o={}){
+  const W=1080,H=1920,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  const F="-apple-system,'SF Pro Display','Helvetica Neue',Helvetica,Arial,sans-serif",HF="'Marker Felt','Chalkboard SE','Bradley Hand','Comic Sans MS',cursive",MF="'Courier New',Menlo,monospace";
+  const src=o.img!==undefined?o.img:curImg,cov=await loadImg(src),pc=imgPal(cov)||{v:[200,90,70],d:[30,20,20]},v=pc.v,dk=pc.d;
+  const title=o.title||$("title").textContent,artist=o.artist||$("artist").textContent;
+  const clip=(t,max)=>{let u=t;while(x.measureText(u).width>max&&u.length>2)u=u.slice(0,-1);return u===t?t:u.trim()+"…"};
+  const ls=s=>{if(x.letterSpacing!==undefined)x.letterSpacing=s};
+  const rr=(X,Y,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h)};
+  const d=new Date(),date=JOURS[d.getDay()]+" "+d.getDate()+" "+MOIS[d.getMonth()]+" "+d.getFullYear();
+  const coverAt=(X,Y,S)=>{if(cov){const m=Math.min(cov.width,cov.height);x.drawImage(cov,(cov.width-m)/2,(cov.height-m)/2,m,m,X,Y,S,S)}else{x.fillStyle=`rgb(${v})`;x.fillRect(X,Y,S,S)}};
+  const disc=(cx,cy,r)=>{x.save();x.shadowColor="rgba(0,0,0,.4)";x.shadowBlur=30;x.beginPath();x.arc(cx,cy,r,0,7);x.fillStyle="#111";x.fill();x.restore();
+    x.strokeStyle="rgba(255,255,255,.07)";x.lineWidth=2;for(let k=r*.4;k<r-6;k+=10){x.beginPath();x.arc(cx,cy,k,0,7);x.stroke()}
+    const lr=r*.34;x.save();x.beginPath();x.arc(cx,cy,lr,0,7);x.clip();coverAt(cx-lr,cy-lr,lr*2);x.restore();x.beginPath();x.arc(cx,cy,10,0,7);x.fillStyle="#0c0c0c";x.fill()};
+  const mark=(col)=>{x.textAlign="center";x.fillStyle=col;x.font=`600 28px ${F}`;ls("8px");x.fillText("VINYLE",W/2,H-120);ls("0px")};
+  x.textAlign="left";x.textBaseline="alphabetic";
+  if(kind==="ticket"){
+    x.fillStyle=`rgb(${dk})`;x.fillRect(0,0,W,H);
+    const tx=120,ty=300,tw=840,th=1280,cream="#f3ead8",ink="#1d1a17";
+    x.save();x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=60;x.shadowOffsetY=20;x.fillStyle=cream;rr(tx,ty,tw,th,28);x.fill();x.restore();
+    const cut=ty+1000;x.globalCompositeOperation="destination-out";[tx,tx+tw].forEach(X=>{x.beginPath();x.arc(X,cut,34,0,7);x.fill()});x.globalCompositeOperation="source-over";
+    x.fillStyle=`rgb(${dk})`;[tx,tx+tw].forEach(X=>{x.beginPath();x.arc(X,cut,34,0,7);x.fill()});
+    x.strokeStyle="rgba(29,26,23,.35)";x.lineWidth=4;x.setLineDash([16,14]);x.beginPath();x.moveTo(tx+50,cut);x.lineTo(tx+tw-50,cut);x.stroke();x.setLineDash([]);
+    x.fillStyle=`rgb(${v})`;x.fillRect(tx,ty+60,tw,70);x.fillStyle=ink;x.font=`800 34px ${F}`;ls("10px");x.textAlign="center";x.fillText("ENTRÉE · ADMIT ONE",W/2,ty+108);ls("0px");
+    coverAt(tx+60,ty+180,300);x.strokeStyle=ink;x.lineWidth=4;x.strokeRect(tx+60,ty+180,300,300);
+    x.textAlign="left";x.fillStyle="rgba(29,26,23,.55)";x.font=`700 26px ${MF}`;x.fillText("ARTISTE",tx+400,ty+220);
+    x.fillStyle=ink;x.font=`900 54px ${F}`;x.fillText(clip(artist.toUpperCase(),380),tx+400,ty+280);
+    x.fillStyle="rgba(29,26,23,.55)";x.font=`700 26px ${MF}`;x.fillText("DATE",tx+400,ty+360);x.fillStyle=ink;x.font=`700 34px ${F}`;x.fillText(date,tx+400,ty+405);
+    x.fillStyle="rgba(29,26,23,.55)";x.font=`700 26px ${MF}`;x.fillText("PLACE",tx+400,ty+455);x.fillStyle=ink;x.font=`700 34px ${F}`;x.fillText("Fosse · 1er rang",tx+400,ty+495);
+    x.fillStyle="rgba(29,26,23,.55)";x.font=`700 26px ${MF}`;x.fillText("TITRE",tx+60,ty+580);
+    x.fillStyle=ink;let fs=110;x.font=`900 ${fs}px ${F}`;const T=title.toUpperCase();while(x.measureText(T).width>tw-120&&fs>56){fs-=4;x.font=`900 ${fs}px ${F}`}x.fillText(clip(T,tw-120),tx+60,ty+580+fs);
+    if(o.ded){x.fillStyle=`rgb(${v.map(q=>Math.round(q*.6))})`;x.font=`400 50px ${HF}`;x.fillText(clip(o.ded,tw-120),tx+60,ty+820)}
+    x.fillStyle="rgba(29,26,23,.7)";x.font=`700 28px ${MF}`;x.fillText("N° "+String(Math.abs(title.split("").reduce((a,ch)=>a*31+ch.charCodeAt(0)|0,7))%1000000).padStart(6,"0"),tx+60,ty+930);
+    let bx=tx+90,seed=title.length*7+3;while(bx<tx+tw-90){seed=(seed*9301+49297)%233280;const w=2+Math.floor(seed/233280*4)*3;x.fillStyle=ink;x.fillRect(bx,cut+60,w,130);bx+=w+3+(seed%5)}
+    x.textAlign="center";x.fillStyle="rgba(29,26,23,.7)";x.font=`700 28px ${MF}`;x.fillText("vinyle-mitsuki.vercel.app",W/2,cut+240);
+    mark("rgba(255,255,255,.38)");
+  }
+  else if(kind==="cassette"){
+    let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,`rgb(${v.map(q=>Math.round(q*.55))})`);g.addColorStop(1,`rgb(${dk})`);x.fillStyle=g;x.fillRect(0,0,W,H);
+    x.fillStyle="#fff";x.font=`600 32px ${F}`;ls("6px");x.textAlign="left";x.fillText("MIXTAPE",96,220);ls("0px");
+    const cx0=90,cy0=420,cw=900,ch=580;
+    x.save();x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=50;x.shadowOffsetY=20;x.fillStyle="#1b1b1d";rr(cx0,cy0,cw,ch,36);x.fill();x.restore();
+    x.fillStyle="#2a2a2e";rr(cx0+30,cy0+30,cw-60,ch-60,22);x.fill();
+    x.fillStyle="#f4efe3";rr(cx0+60,cy0+60,cw-120,330,14);x.fill();
+    x.fillStyle=`rgb(${v})`;x.fillRect(cx0+60,cy0+60,cw-120,44);
+    x.fillStyle="#1d1a17";x.font=`400 66px ${HF}`;x.textAlign="left";x.fillText(clip(title,cw-200),cx0+100,cy0+180);
+    x.fillStyle="rgba(29,26,23,.7)";x.font=`400 44px ${HF}`;x.fillText(clip("– "+artist,cw-200),cx0+100,cy0+240);
+    x.fillStyle="#1d1a17";x.fillRect(cx0+200,cy0+275,cw-400,95);x.fillStyle="#3a3a40";rr(cx0+210,cy0+285,cw-420,75,38);x.fill();
+    [cx0+300,cx0+cw-300].forEach(X=>{x.beginPath();x.arc(X,cy0+322,32,0,7);x.fillStyle="#f4efe3";x.fill();x.fillStyle="#1d1a17";for(let k=0;k<6;k++){const a=k*Math.PI/3;x.fillRect(X+Math.cos(a)*18-4,cy0+322+Math.sin(a)*18-4,8,8)}});
+    x.fillStyle="#3a3a40";x.beginPath();x.moveTo(cx0+230,cy0+ch-30);x.lineTo(cx0+270,cy0+430);x.lineTo(cx0+cw-270,cy0+430);x.lineTo(cx0+cw-230,cy0+ch-30);x.fill();
+    [cx0+60,cx0+cw-60].forEach(X=>{x.beginPath();x.arc(X,cy0+ch-60,12,0,7);x.fillStyle="#111";x.fill()});
+    x.fillStyle="#fff";x.font=`800 30px ${F}`;x.textAlign="left";x.fillText("A",cx0+70,cy0+150);
+    x.save();x.translate(760,1210);x.rotate(.06);x.fillStyle="#fff";x.shadowColor="rgba(0,0,0,.4)";x.shadowBlur=24;x.fillRect(-150,-150,300,300);x.shadowBlur=0;coverAt(-135,-135,270);
+    x.fillStyle="rgba(255,240,180,.75)";x.fillRect(-60,-175,120,44);x.restore();
+    x.fillStyle="#fff";x.textAlign="left";x.font=`400 64px ${HF}`;x.fillText(clip(o.ded||"pour toi ♥",560),96,1200);
+    x.font=`800 64px ${F}`;x.fillText("Dispo sur mon vinyle 🎶",96,1520);x.fillStyle="rgba(255,255,255,.7)";x.font=`500 38px ${F}`;x.fillText("vinyle-mitsuki.vercel.app",96,1580);
+    mark("rgba(255,255,255,.45)");
+  }
+  else if(kind==="polaroid"){
+    x.fillStyle=`rgb(${dk.map(q=>q+12)})`;x.fillRect(0,0,W,H);
+    x.fillStyle=`rgba(${v},.25)`;x.beginPath();x.arc(W*.85,H*.12,360,0,7);x.fill();x.beginPath();x.arc(W*.1,H*.9,300,0,7);x.fill();
+    x.save();x.translate(W/2,820);x.rotate(-.045);const pw=780,ph=940;
+    x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=60;x.shadowOffsetY=24;x.fillStyle="#fbfaf6";x.fillRect(-pw/2,-ph/2,pw,ph);x.shadowBlur=0;x.shadowOffsetY=0;
+    coverAt(-pw/2+50,-ph/2+50,pw-100);
+    x.fillStyle="#1d1a17";x.textAlign="center";{let fs=62;const cap=title+" – "+artist;x.font=`400 ${fs}px ${HF}`;while(x.measureText(cap).width>pw-80&&fs>40){fs-=2;x.font=`400 ${fs}px ${HF}`}x.fillText(clip(cap,pw-80),0,ph/2-110)}
+    x.fillStyle="rgba(255,240,180,.8)";x.save();x.rotate(.08);x.fillRect(-90,-ph/2-30,180,60);x.restore();
+    x.restore();
+    x.textAlign="center";x.fillStyle="#fff";x.font=`400 76px ${HF}`;x.fillText(clip(o.ded||"écoute ça 🎧",900),W/2,1480);
+    x.fillStyle="rgba(255,255,255,.65)";x.font=`500 36px ${F}`;x.fillText("vinyle-mitsuki.vercel.app",W/2,1570);
+    mark("rgba(255,255,255,.38)");
+  }
+  else if(kind==="enveloppe"){
+    let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,`rgb(${dk.map(q=>q+20)})`);g.addColorStop(1,`rgb(${dk})`);x.fillStyle=g;x.fillRect(0,0,W,H);
+    x.textAlign="center";x.fillStyle="#fff";x.font=`900 120px ${F}`;ls("4px");x.fillText("NOUVEAU SON",W/2,300);ls("0px");
+    const ex=110,ey=860,ew=860,eh=600,kraft="#c9a170",kd="#b48b5b";
+    x.fillStyle=kd;x.fillRect(ex,ey,ew,eh);
+    x.fillStyle="#a57c4e";x.beginPath();x.moveTo(ex,ey);x.lineTo(W/2,ey-260);x.lineTo(ex+ew,ey);x.fill();
+    disc(W/2,ey-40,330);
+    x.save();x.shadowColor="rgba(0,0,0,.35)";x.shadowBlur=30;x.shadowOffsetY=-6;x.fillStyle=kraft;x.beginPath();x.moveTo(ex,ey+40);x.lineTo(W/2,ey+300);x.lineTo(ex+ew,ey+40);x.lineTo(ex+ew,ey+eh);x.lineTo(ex,ey+eh);x.fill();x.restore();
+    x.strokeStyle="rgba(90,60,30,.25)";x.lineWidth=3;x.beginPath();x.moveTo(ex,ey+eh);x.lineTo(W/2,ey+300);x.lineTo(ex+ew,ey+eh);x.stroke();
+    x.beginPath();x.arc(W/2,ey+300,58,0,7);x.fillStyle="#a8282a";x.fill();x.beginPath();x.arc(W/2,ey+300,40,0,7);x.strokeStyle="rgba(0,0,0,.25)";x.lineWidth=4;x.stroke();
+    x.fillStyle="rgba(255,255,255,.85)";x.font=`800 40px ${F}`;x.fillText("M",W/2,ey+314);
+    x.fillStyle="#3b2a18";x.font=`400 50px ${HF}`;x.fillText(clip(o.ded?("Pour "+o.ded):"Pour toi",ew-120),W/2,ey+eh-60);
+    x.fillStyle="#fff";x.font=`800 84px ${F}`;x.fillText(clip(title,900),W/2,1580);
+    x.fillStyle="rgba(255,255,255,.72)";x.font=`500 46px ${F}`;x.fillText(clip(artist,900),W/2,1650);
+    x.fillStyle="rgba(255,255,255,.55)";x.font=`500 34px ${F}`;x.fillText("vinyle-mitsuki.vercel.app",W/2,1720);
+    mark("rgba(255,255,255,.3)");
+  }
+  return new Promise(r=>c.toBlob(r,"image/png"));
+}
+
 /* ---------- menu story ---------- */
 async function shareBlobs(bs,name){const fs=bs.map((b,i)=>new File([b],name+(bs.length>1?"-"+(i+1):"")+".png",{type:"image/png"}));
   if(navigator.canShare&&navigator.canShare({files:fs})){try{await navigator.share({files:fs});return}catch(e){if(e.name==="AbortError")return}}
@@ -729,7 +820,7 @@ async function shareBlobs(bs,name){const fs=bs.map((b,i)=>new File([b],name+(bs.
 const hasSong=()=>{const t=$("title").textContent;return t&&t!=="Rien en lecture"};
 const JOURS=["dim.","lun.","mar.","mer.","jeu.","ven.","sam."],MOIS=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
 async function storyGo(kind,arg){$("overlay").classList.remove("show");$("card").style.maxHeight="";$("card").style.overflowY="";
-  if(["now","day","guess","ded"].includes(kind)&&!hasSong()){toast("Lance un son d'abord");return}
+  if(["now","day","guess","ded","ticket","cassette","polaroid","enveloppe"].includes(kind)&&!hasSong()){toast("Lance un son d'abord");return}
   toast("Création de l'image…");let bs=[];
   try{
     if(kind==="now")bs=[await makeStory()];
@@ -739,6 +830,7 @@ async function storyGo(kind,arg){$("overlay").classList.remove("show");$("card")
     else if(kind==="top"){const l=stAgg(30).list.slice(0,3);if(!l.length){toast("Écoute quelques sons d'abord, ton top se remplit tout seul");return}
       for(let i=0;i<l.length;i++){const r=l[i];bs.push(await makeStory({head:"MON TOP 3 · #"+(i+1),img:await imgFor(r),title:r.t,artist:r.a,foot:[["#"+(i+1),96],[r.p+" écoute"+(r.p>1?"s":"")+" · "+mins(r.ms)+" min",40,.7]]}))}}
     else if(kind==="recap"){if(!stAgg(arg).list.length){toast("Écoute quelques sons d'abord, ton récap se remplit tout seul");return}bs=[await makeRecap(arg)]}
+    else if(["ticket","cassette","polaroid","enveloppe"].includes(kind)){let ded="";if(kind!=="ticket"){const w=prompt("Un petit mot ? (ex. pour @pseudo) — laisse vide sinon","");if(w===null)return;ded=w.trim()}bs=[await makeCard(kind,{ded})]}
     else if(kind==="sortie"){const m=MINO.find(y=>y.id===arg)||MINO[0];bs=[await makeStory({head:"NOUVEAU SON",img:m.cover,title:m.title,artist:m.artist,foot:[["Dispo sur mon vinyle 🎶",64],["vinyle-mitsuki.vercel.app",38,.7]]})]}
   }catch(e){toast("Image impossible");return}
   if(bs.length)shareBlobs(bs,"vinyle-"+kind)}
@@ -748,6 +840,7 @@ function showStoryMenu(){const st=(k,t,sub)=>`<button class="ghost stB" data-k="
   +st("day","📅 Son du jour","Le son en cours, avec la date et l'heure")
   +st("guess","👀 Devine le son","Titre et pochette cachés, ajoute un sondage")
   +st("ded","💌 Dédicace","Un son pour quelqu'un, avec son @")
+  +`<p style="font-size:13px;margin:16px 0 4px;opacity:.8"><b>✉️ Envoyer ce son</b> · en carte</p><div style="display:flex;flex-wrap:wrap;gap:6px">${[["ticket","🎟️ Ticket"],["cassette","📼 Cassette"],["polaroid","📷 Polaroid"],["enveloppe","💌 Enveloppe"]].map(([k,t])=>`<button class="ghost stB" data-k="${k}" style="width:auto;flex:1 1 45%;font-size:13px;padding:10px">${t}</button>`).join("")}</div>`
   +st("top","🏆 Top 3","Tes 3 sons les plus écoutés (30 jours), 3 images")
   +st("recap7","📊 Récap de la semaine","Minutes écoutées, top artiste, top sons")
   +st("recap30","📊 Récap du mois","Pareil, sur 30 jours")
@@ -1037,16 +1130,20 @@ async function doSearch(q){
   if(handleLink(q))return;
   if(q===sQ&&curSec==="search")return;sQ=q;curSec="search";
   document.querySelectorAll("#dividers [data-s]").forEach(b=>b.classList.remove("sel"));
-  let a={},b={};try{[a,b]=await Promise.all([Z("recherche2?q="+encodeURIComponent(q)).catch(()=>({})),Z("fullsearch2/"+encodeURIComponent(q)).catch(()=>({}))])}catch(e){}
-  if(q!==sQ)return;const items=[],ql=q.toLowerCase();
+  toast("Recherche…");const pa=Z("recherche2?q="+encodeURIComponent(q)).catch(()=>({})),pb=Z("fullsearch2/"+encodeURIComponent(q)).catch(()=>({}));
+  const ql=q.toLowerCase();let A=[],T=[];
+  const show=()=>{if(q!==sQ)return;crateItems=T.concat(A);layoutCrate(true);$("crate").classList.remove("closed")};
+  const a=await pa;if(q!==sQ)return;
+  (a.artist||[]).slice(0,3).forEach(r=>A.push({zart:r.id_artiste,name:"🎤 "+r.artiste,img:""}));
+  (a.playlist||[]).slice(0,8).forEach(p=>A.push({zpl:String(p.id_playlist),name:"💿 "+p.titre+" · "+p.artiste,img:(p.url_image||"").replace(/\/\d+x\d+bb\.(png|jpg)$/,"/400x400bb.jpg")}));
+  if(A.length)show();
+  const b=await pb;if(q!==sQ)return;
   const tr=(b.tab_video||[]).filter(v=>v&&v.key).map(v=>zSong(v,null));
   const sc=s=>((s.artist||"").toLowerCase().includes(ql)?2:0)+((s.title||"").toLowerCase().includes(ql)?1:0);
   tr.sort((x,y)=>sc(y)-sc(x));const t8=tr.slice(0,8);
-  t8.forEach((s,i)=>items.push({local:true,songs:t8,startIdx:i,name:"🎵 "+s.title+" · "+s.artist,img:s.cover,plTitle:"Recherche"}));
-  (a.artist||[]).slice(0,3).forEach(r=>items.push({zart:r.id_artiste,name:"🎤 "+r.artiste,img:""}));
-  (a.playlist||[]).slice(0,8).forEach(p=>items.push({zpl:String(p.id_playlist),name:"💿 "+p.titre+" · "+p.artiste,img:(p.url_image||"").replace(/\/\d+x\d+bb\.(png|jpg)$/,"/400x400bb.jpg")}));
-  if(!items.length)toast("Rien trouvé pour « "+q+" »");
-  crateItems=items;layoutCrate(true);$("crate").classList.remove("closed");
+  T=t8.map((s,i)=>({local:true,songs:t8,startIdx:i,name:"🎵 "+s.title+" · "+s.artist,img:s.cover,plTitle:"Recherche"}));
+  if(!A.length&&!T.length){toast("Rien trouvé pour « "+q+" »");return}
+  const keep=crateIdx;show();if(A.length&&T.length){crateIdx=Math.min(crateItems.length,keep+T.length);layoutCrate()}
 }
 async function zArtist(id){toast("Chargement…");try{const d=await Z("json/artist/"+id);curSec="search";
   crateItems=(d.list_albums||[]).map(p=>({zpl:String(p.id_playlist),name:"💿 "+(p.titre||p.title)+(p.year_release?" · "+p.year_release:""),img:p.img_big||""}));
