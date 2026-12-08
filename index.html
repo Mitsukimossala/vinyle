@@ -946,7 +946,10 @@ async function startMino(play){await seedBase();const it=(await localItems())[0]
   if(play){locPlay(it.songs,0,it)}else{LOC.on=true;LOC.list=it.songs;LOC.item=it;locLoad(0,false);setPlaying(false)}}
 async function seedBase(force){if(!force&&LS.getItem("baseSeeded"))return;const have=new Set((await DB.all()).map(x=>x.id));for(const m of MINO)if(!have.has(m.id))await DB.put({...m,base:true});LS.setItem("baseSeeded","1")}
 const LOC={on:false,list:[],i:0,audio:new Audio(),item:null};
-LOC.audio.preload="auto";LOC.audio.setAttribute("playsinline","");
+LOC.audio.preload="auto";LOC.audio.setAttribute("playsinline","");LOC.audio.setAttribute("webkit-playsinline","");LOC.audio.style.display="none";document.body.appendChild(LOC.audio);
+function msState(e){if(!("mediaSession"in navigator)||!LOC.on)return;const a=e&&e.target&&e.target.play?e.target:LOC.audio;try{navigator.mediaSession.playbackState=a.paused?"paused":"playing";const d=a.duration;if(isFinite(d)&&d>0&&navigator.mediaSession.setPositionState)navigator.mediaSession.setPositionState({duration:d,playbackRate:1,position:Math.min(d,a.currentTime||0)})}catch(_){}}
+["play","pause","loadedmetadata","seeked"].forEach(ev=>LOC.audio.addEventListener(ev,msState));
+
 function spHint(){if(LS.getItem("rt")||LS.getItem("at"))return;const e=$("device");if(e.querySelector(".sph"))return;const b=document.createElement("span");b.className="sph";b.textContent=" · Connecter Spotify";b.style.cssText="color:#1ed760;font-weight:700;cursor:pointer;pointer-events:auto";b.onclick=login;e.append(b);e.style.pointerEvents="auto"}
 function locTrack(){return LOC.list[LOC.i]}
 function locRender(){const s=locTrack();if(!s)return;const a=LOC.audio;setTimeout(spHint,0);
