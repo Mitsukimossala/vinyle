@@ -74,6 +74,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 @media (orientation:landscape){#setup{top:calc(env(safe-area-inset-top) + 60px);max-height:calc(100vh - 160px);overflow:auto}}
 #wash{position:fixed;inset:0;background:radial-gradient(circle at 50% 30%,rgba(170,230,255,.0),rgba(120,200,240,.0));pointer-events:none;transition:background 1.2s;z-index:3}
 #wash.go{background:radial-gradient(circle at 50% 30%,rgba(190,240,255,.55),rgba(120,200,240,.35))}
+body.visit #dock,body.visit #setupPill,body.visit #hint,body.visit #setup{display:none!important}
+#visitTag{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 20px);z-index:6;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -111,7 +113,8 @@ const SPECIES={
   betta:{name:"Betta",price:35,len:44,h:.4,c1:"#8b5cff",c2:"#e0306a",fin:"#c34dff",pat:"none",tail:2.2,speed:.8,desc:"Des nageoires comme une cape d'anime."},
   ange:{name:"Scalaire",price:45,len:42,h:.9,c1:"#eef4ff",c2:"#b9c6d8",fin:"#dfe8f5",pat:"bars",tail:1,speed:.85,desc:"Élégant, tout en hauteur."},
   discus:{name:"Discus",price:60,len:46,h:.85,c1:"#2fd1c2",c2:"#e0682f",fin:"#ff9d5a",pat:"waves",tail:.7,speed:.75,desc:"Le roi rond de l'aquarium."},
-  koi:{name:"Koï",price:80,len:58,h:.42,c1:"#ffffff",c2:"#ff3b2f",fin:"#fff3ee",pat:"koi",tail:1.2,speed:.9,desc:"Porte-bonheur venu du Japon."}
+  koi:{name:"Koï",price:80,len:58,h:.42,c1:"#ffffff",c2:"#ff3b2f",fin:"#fff3ee",pat:"koi",tail:1.2,speed:.9,desc:"Porte-bonheur venu du Japon."},
+  koidor:{name:"Koï doré",price:0,hidden:1,len:60,h:.42,c1:"#fff1a8",c2:"#ffb31a",fin:"#ffe68a",pat:"none",tail:1.3,speed:.6,desc:"Il passe parfois, les nuits calmes."}
 };
 const DECOR={
   plante:{name:"Plantes",price:5,multi:4,desc:"Un bouquet qui ondule. Les poissons adorent."},
@@ -119,9 +122,11 @@ const DECOR={
   corail:{name:"Corail rose",price:12,desc:"Une touche de couleur."},
   coquillage:{name:"Coquillage géant",price:15,desc:"Il s'ouvre de temps en temps."},
   coffre:{name:"Coffre au trésor",price:20,desc:"Il lâche des bulles."},
-  chateau:{name:"Petit château",price:30,desc:"Pour jouer à cache-cache."},
+  chateau:{name:"Petit château",price:30,desc:"Pour jouer à cache-cache. Il fait des bulles."},
   torii:{name:"Torii",price:40,desc:"Un petit coin de Japon."},
-  lanterne:{name:"Lanterne",price:25,desc:"Elle s'allume la nuit."}
+  lanterne:{name:"Lanterne",price:25,desc:"Elle s'allume la nuit."},
+  spidey:{name:"Mini Spider-Man",price:50,desc:"Il veille sur le bac, suspendu à sa toile."},
+  statue:{name:"Statue du koï doré",price:0,lock:1,desc:"Se débloque si tu attrapes le koï doré la nuit."}
 };
 const UPGRADES={
   filtre:{name:"Filtre",price:25,ic:"🌀",desc:"L'eau se salit deux fois moins vite."},
@@ -136,8 +141,8 @@ const H=3600e3;
 const NEW_HOME="https://vinyle-mitsuki.vercel.app/aquarium/";
 function b64e(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
 function b64d(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return decodeURIComponent(escape(atob(s)))}
-(function(){const m=location.hash.match(/^#import=(.+)$/);if(!m)return;try{const json=b64d(m[1]);const d=JSON.parse(json);if(d&&d.v===2&&d.fish){let ok=true;const cur=localStorage.getItem("aquarium-finn-v1");if(cur){try{const c=JSON.parse(cur);if(c&&c.fish&&(c.fish.length||(c.setup&&c.setup.water)))ok=confirm("Remplacer l’aquarium de cette adresse par celui que tu transfères ?")}catch(e){}}if(ok){localStorage.setItem("aquarium-finn-v1",json);window.__aqImported=1}}}catch(e){window.__aqImportErr=1}try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}})();
-const KEY=location.hash.startsWith("#demo")?"aq-demo":"aquarium-finn-v1";if(location.hash.startsWith("#demo"))localStorage.removeItem("aq-demo");
+(function(){const v=location.hash.match(/^#visite=(.+)$/);if(v){try{const j=b64d(v[1]);const d=JSON.parse(j);if(d&&d.v===2&&d.fish){localStorage.setItem("aq-visit",j);window.__visit=1}}catch(e){}return}const m=location.hash.match(/^#import=(.+)$/);if(!m)return;try{const json=b64d(m[1]);const d=JSON.parse(json);if(d&&d.v===2&&d.fish){let ok=true;const cur=localStorage.getItem("aquarium-finn-v1");if(cur){try{const c=JSON.parse(cur);if(c&&c.fish&&(c.fish.length||(c.setup&&c.setup.water)))ok=confirm("Remplacer l’aquarium de cette adresse par celui que tu transfères ?")}catch(e){}}if(ok){localStorage.setItem("aquarium-finn-v1",json);window.__aqImported=1}}}catch(e){window.__aqImportErr=1}try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}})();
+const KEY=window.__visit?"aq-visit":location.hash.startsWith("#demo")?"aq-demo":"aquarium-finn-v1";if(location.hash.startsWith("#demo"))localStorage.removeItem("aq-demo");
 let S;
 function newFish(sp,opts={}){
   const used=new Set((S?S.fish:[]).map(f=>f.name));
@@ -154,8 +159,8 @@ function cycleLeft(){if(!S.setup.cycleStart)return CYCLE_H*H;return Math.max(0,S
 function cycled(){return !!S.setup.cycleStart&&cycleLeft()<=0}
 function fmtLeft(){const m=Math.ceil(cycleLeft()/60e3);return m>=60?Math.floor(m/60)+" h "+String(m%60).padStart(2,"0"):m+" min"}
 function maybeStartCycle(){if(hasWater()&&S.up.filtre&&!S.setup.cycleStart){S.setup.cycleStart=Date.now();toast("🦠 Le cycle commence : les bonnes bactéries s'installent (30 min).")}}
-function load(){try{S=JSON.parse(localStorage.getItem(KEY));}catch(e){S=null}if(!S||!S.fish||S.v!==2)defaultState();}
-function save(){if(window.__noSave)return;S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{S=JSON.parse(localStorage.getItem(KEY));}catch(e){S=null}if(!S||!S.fish||S.v!==2)defaultState();S.seen=S.seen||{};for(const f of S.fish)S.seen[f.sp]=S.seen[f.sp]||1;}
+function save(){if(window.__noSave||window.__visit)return;S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 load();
 if(window.__aqImported)setTimeout(()=>toast("🐠 Ton aquarium a bien déménagé ici !"),900);else if(window.__aqImportErr)setTimeout(()=>toast("Le transfert n’a pas marché, réessaie depuis l’ancienne adresse"),900);
 
@@ -183,6 +188,7 @@ function rgb(a,al=1){return `rgba(${a[0]|0},${a[1]|0},${a[2]|0},${al})`}
 // ================= SIMULATION =================
 function todayStr(){const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
 function cleanAvg(){let s=0;for(const v of S.algae)s+=v;return 1-s/S.algae.length}
+function winterEve(d){const m=d.getMonth(),h=d.getHours();return (m===11||m<=1)&&(h>=18||h<7)}
 function tempOk(){return S.temp>=23.5&&S.temp<=27.5}
 // advance simulation by dt ms (works for long offline gaps in chunks)
 function simulate(dt,offline){
@@ -198,7 +204,7 @@ function simulate(dt,offline){
     S.water=Math.max(0,S.water-(.3+.7*Math.min(1,aliveFish().length/4))*hrs/(S.up.filtre?144:60));
     // temperature drift
     if(S.up.chauffage){S.temp+= (25.5-S.temp)*Math.min(1,hrs*.5);}
-    else{const di=dayInfo(new Date(Date.now()-remaining));const room=di.L>.5?23.5:21.5;S.temp+=(room-S.temp)*Math.min(1,hrs*.08)+(Math.random()-.5)*hrs*.3;}
+    else{const dd=new Date(Date.now()-remaining);const di=dayInfo(dd);let room=di.L>.5?23.5:21.5;if(winterEve(dd))room-=1.2+(window.__wxT!=null&&window.__wxT<5?.5:0);S.temp+=(room-S.temp)*Math.min(1,hrs*.08)+(Math.random()-.5)*hrs*.3;}
     S.temp=Math.max(18,Math.min(31,S.temp));
     const clean=cleanAvg();
     for(const f of S.fish){if(!f.alive)continue;
@@ -213,7 +219,7 @@ function simulate(dt,offline){
       if(S.temp<21||S.temp>29.5)dh-=hrs/40;
       if(f.sick)dh-=hrs/48;
       if(!dh&&f.food>.3&&S.water>.4)dh=hrs/10;
-      f.health=Math.max(0,Math.min(1,f.health+dh));
+      f.health=Math.max(ageDays(f)<2?.5:0,Math.min(1,f.health+dh));if(ageDays(f)<2)f.sick=0;
       // happiness
       const target=Math.min(1,.15+f.food*.35+clean*.2+S.water*.2+(tempOk()?.15:0)+decorBonus())*(f.sick?.6:1)*(.4+.6*f.health);
       f.happy+=(target-f.happy)*Math.min(1,hrs*.4);
@@ -224,7 +230,7 @@ function simulate(dt,offline){
   }
   // hatch eggs
   const now=Date.now();
-  S.eggs=S.eggs.filter(e=>{if(now-e.t>6*H){if(aliveFish().length<14){const nf=newFish(e.sp,{born:now,food:.7});S.fish.push(nf);addFishObj(nf,e.x,sandY-20);toastQ(`🥚 Un bébé ${SPECIES[e.sp].name.toLowerCase()} est né ! Il s'appelle ${nf.name}.`);}return false}return true});
+  S.eggs=S.eggs.filter(e=>{if(now-e.t>6*H){if(aliveFish().length<14){const nf=newFish(e.sp,{born:now,food:.9,happy:.9});S.seen[e.sp]=1;S.fish.push(nf);addFishObj(nf,e.x,sandY-20);toastQ(`🥚 Un bébé ${SPECIES[e.sp].name.toLowerCase()} est né ! Il s'appelle ${nf.name}.`);}return false}return true});
 }
 function decorBonus(){return Math.min(.2,S.decor.length*.03)}
 function aliveFish(){return S.fish.filter(f=>f.alive)}
@@ -232,8 +238,9 @@ function ageDays(f){return (Date.now()-f.born)/(24*H)}
 function sizeOf(f){return .55+.45*Math.min(1,ageDays(f)/6)}
 function breedCheck(hrs,t){
   if(S.eggs.length>=2||aliveFish().length>=12)return;
-  const by={};for(const f of aliveFish())if(ageDays(f)>=3&&f.happy>.7&&f.health>.8&&!f.sick&&t-f.lastBreed>36*H)(by[f.sp]=by[f.sp]||[]).push(f);
-  for(const sp in by){if(by[sp].length>=2&&Math.random()<hrs*.025){by[sp][0].lastBreed=by[sp][1].lastBreed=t;S.eggs.push({sp,t,x:.25+Math.random()*.5});toastQ("🥚 Des œufs sont apparus sur le sable !");return}}
+  if(window.__visit)return;
+  const ok=aliveFish().filter(f=>f.sp!=="koidor"&&ageDays(f)>=2&&f.happy>.6&&f.health>.7&&!f.sick&&t-f.lastBreed>24*H);
+  if(ok.length>=2&&Math.random()<hrs*.04){const a=ok[0],b=ok[1];a.lastBreed=b.lastBreed=t;S.eggs.push({sp:Math.random()<.5?a.sp:b.sp,t,x:.25+Math.random()*.5});toastQ(`🥚 ${a.name} et ${b.name} ont pondu sur le sable !`);}
 }
 
 // ================= RUNTIME OBJECTS =================
@@ -256,6 +263,7 @@ let mode="feed",pointer={down:false,x:0,y:0,t0:0,moved:0,id:null};
 cv.addEventListener("pointerdown",e=>{closeSheet();pointer={down:true,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t0:performance.now(),moved:0};if(mode==="clean")wipe(e.clientX,e.clientY);});
 cv.addEventListener("pointermove",e=>{if(!pointer.down)return;pointer.moved+=Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y);pointer.x=e.clientX;pointer.y=e.clientY;if(mode==="clean")wipe(e.clientX,e.clientY);});
 addEventListener("pointerup",e=>{if(!pointer.down)return;pointer.down=false;
+  if(gold&&!gold.got&&pointer.moved<12&&Math.hypot(pointer.x-gold.x,pointer.y-gold.y)<55){catchGold();return}
   if(mode==="feed"&&pointer.moved<12&&performance.now()-pointer.t0<350)dropFood(pointer.x);
 });
 function dropFood(x){
@@ -277,7 +285,7 @@ function ensureDay(){const t=todayStr();if(S.day.d!==t){S.day={d:t,fed:0,cleaned
 function addShells(n,msg){S.shells+=n;updHud();toast(`${msg}  +${n} 🐚`);const el=document.getElementById("shells");el.animate([{transform:"scale(1)"},{transform:"scale(1.18)"},{transform:"scale(1)"}],{duration:500});save();}
 function rewardFeed(){ensureDay();if(S.day.fed<3){S.day.fed++;addShells(2,"Ils se régalent")}}
 function rewardClean(){ensureDay();if(S.day.cleaned<2){S.day.cleaned++;addShells(3,"Vitre toute propre ✨")}else toast("Vitre toute propre ✨")}
-function dailyVisit(){
+function dailyVisit(){if(window.__visit)return;
   ensureDay();if(S.day.visit)return;S.day.visit=1;
   const y=new Date(Date.now()-24*H);const ys=y.getFullYear()+"-"+(y.getMonth()+1)+"-"+y.getDate();
   S.streak=(S.lastVisitDay===ys)?S.streak+1:1;S.lastVisitDay=todayStr();
@@ -289,7 +297,7 @@ function toastQ(m){toastQueue.push(m)}
 function toast(m){toastQueue.unshift(m);if(!toastBusy)nextToast()}
 function nextToast(){const m=toastQueue.shift();const el=document.getElementById("toast");if(!m){toastBusy=false;el.classList.remove("show");return}toastBusy=true;el.textContent=m;el.classList.add("show");setTimeout(()=>{el.classList.remove("show");setTimeout(nextToast,500)},3200)}
 setInterval(()=>{if(!toastBusy&&toastQueue.length)nextToast()},1000);
-function welcomeNotes(){
+function welcomeNotes(){if(window.__visit)return;
   if(needsSetup())return;
   const a=aliveFish();
   const dead=S.fish.filter(f=>!f.alive&&!f.mourned);
@@ -377,6 +385,8 @@ function drawDecor(d,t,di){
   case"corail":{ctx.strokeStyle="#ff7f9e";ctx.lineCap="round";const br=(len,a,w,dep)=>{if(dep>4)return;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(0,0);const sw=Math.sin(t*.6+dep)*.03;ctx.rotate(a+sw);ctx.lineTo(0,-len);ctx.stroke();ctx.save();ctx.translate(0,-len);br(len*.72,-.45,w*.7,dep+1);ctx.restore();ctx.save();ctx.translate(0,-len);br(len*.68,.5,w*.7,dep+1);ctx.restore();ctx.rotate(-a-sw)};ctx.save();br(26,0,9,0);ctx.restore();ctx.fillStyle="#ffb0c4";for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(Math.sin(i*2.1)*30,-30-Math.cos(i*1.3)*25,2.5,0,7);ctx.fill()}break}
   case"coquillage":{const open=Math.max(0,Math.sin(t*.25))**8;ctx.fillStyle="#f6d3c2";ctx.beginPath();ctx.ellipse(0,-6,30,12,0,0,Math.PI);ctx.fill();ctx.save();ctx.translate(-28,-6);ctx.rotate(-open*.5);const g=ctx.createLinearGradient(0,-30,0,0);g.addColorStop(0,"#ffe9dc");g.addColorStop(1,"#f0b59c");ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(28,-44,56,0);ctx.closePath();ctx.fill();ctx.strokeStyle="rgba(190,110,90,.5)";ctx.lineWidth=1.4;for(let i=1;i<6;i++){ctx.beginPath();ctx.moveTo(28,-1);ctx.lineTo(i*9.5,-Math.sin(i/6*Math.PI)*22-2);ctx.stroke()}ctx.restore();if(open>.2){ctx.fillStyle=`rgba(255,255,255,${open})`;ctx.shadowColor="#fff";ctx.shadowBlur=12;ctx.beginPath();ctx.arc(0,-9,5,0,7);ctx.fill();ctx.shadowBlur=0}break}
   case"coffre":{ctx.fillStyle="#7a4a24";ctx.fillRect(-26,-24,52,24);ctx.fillStyle="#8f5a2c";const lid=Math.max(0,Math.sin(t*.4))**6*.5;ctx.save();ctx.translate(-26,-24);ctx.rotate(-lid);ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(26,-18,52,0);ctx.closePath();ctx.fill();ctx.restore();if(lid>.05){ctx.fillStyle="#ffd34d";ctx.shadowColor="#ffd34d";ctx.shadowBlur=14;ctx.beginPath();ctx.ellipse(0,-24,18,5,0,0,7);ctx.fill();ctx.shadowBlur=0}ctx.fillStyle="#d6a63a";ctx.fillRect(-28,-14,56,4);ctx.fillRect(-4,-20,8,10);if(Math.random()<.04)bubbles.push(mkBubble(x+(Math.random()-.5)*20,y-24*k,2+Math.random()*3));break}
+  case"spidey":{const sw=Math.sin(t*.8)*.12;ctx.strokeStyle="rgba(255,255,255,.5)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,-sandY);ctx.lineTo(0,-96);ctx.stroke();ctx.translate(0,-96);ctx.rotate(sw);ctx.fillStyle="#d8262e";ctx.beginPath();ctx.ellipse(0,14,9,13,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(0,-4,8,0,7);ctx.fill();ctx.fillStyle="#2b4bd6";ctx.fillRect(-7,24,5,14);ctx.fillRect(2,24,5,14);ctx.strokeStyle="#d8262e";ctx.lineWidth=4;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-7,8);ctx.lineTo(-3,-8);ctx.moveTo(7,8);ctx.lineTo(14,18);ctx.stroke();ctx.fillStyle="#fff";ctx.strokeStyle="#111";ctx.lineWidth=1;for(const sx of[-1,1]){ctx.beginPath();ctx.ellipse(sx*3.6,-5,2.6,3.6,sx*.5,0,7);ctx.fill();ctx.stroke();}break}
+  case"statue":{ctx.fillStyle="#7c8590";ctx.fillRect(-16,-14,32,14);ctx.save();ctx.translate(0,-34);ctx.shadowColor="#ffd34d";ctx.shadowBlur=12;drawFish(ctx,"koidor",44,t*2,.2,0,false);ctx.restore();break}
   case"chateau":{const g=ctx.createLinearGradient(0,-90,0,0);g.addColorStop(0,"#cfc2a8");g.addColorStop(1,"#9c8d72");ctx.fillStyle=g;ctx.fillRect(-34,-50,68,50);ctx.fillRect(-44,-80,22,80);ctx.fillRect(22,-80,22,80);for(const tx of [-44,22])for(let i=0;i<3;i++)ctx.fillRect(tx+i*8,-86,5,6);ctx.fillStyle="#d97a5a";ctx.beginPath();ctx.moveTo(-14,-50);ctx.lineTo(0,-72);ctx.lineTo(14,-50);ctx.fill();ctx.fillStyle="#2b3a44";ctx.beginPath();ctx.arc(0,-14,11,Math.PI,0);ctx.rect(-11,-14,22,14);ctx.fill();ctx.fillRect(-36,-62,6,10);ctx.fillRect(30,-62,6,10);break}
   case"torii":{ctx.fillStyle="#e5432f";ctx.fillRect(-30,-70,7,70);ctx.fillRect(23,-70,7,70);ctx.fillRect(-36,-58,72,6);ctx.fillStyle="#222";ctx.beginPath();ctx.moveTo(-46,-78);ctx.quadraticCurveTo(0,-70,46,-78);ctx.lineTo(42,-70);ctx.quadraticCurveTo(0,-64,-42,-70);ctx.fill();ctx.fillStyle="#e5432f";ctx.fillRect(-42,-72,84,5);break}
   case"lanterne":{const glow=Math.min(1,(1-di.L)*1.2);ctx.fillStyle="#3a3f44";ctx.fillRect(-3,-46,6,46);ctx.fillRect(-14,-62,28,4);ctx.fillStyle=`rgba(255,200,110,${.35+.6*glow})`;ctx.shadowColor="#ffb85c";ctx.shadowBlur=30*glow;ctx.fillRect(-10,-58,20,14);ctx.shadowBlur=0;ctx.fillStyle="#3a3f44";ctx.beginPath();ctx.moveTo(-16,-58);ctx.lineTo(0,-72);ctx.lineTo(16,-58);ctx.fill();if(glow>.3){const g=ctx.createRadialGradient(0,-50,2,0,-50,150);g.addColorStop(0,`rgba(255,190,110,${.4*glow})`);g.addColorStop(1,"rgba(255,190,110,0)");ctx.fillStyle=g;ctx.fillRect(-150,-200,300,300)}break}
@@ -444,6 +454,8 @@ function frame(now){
   food=food.filter(f=>!f.dead);
   // fish
   updateDrawFish(dt,di);
+  for(const d of S.decor)if(d.k==="chateau"&&Math.random()<dt*1.5)bubbles.push(mkBubble(d.x*W+(Math.random()-.5)*10,sandY-70,1+Math.random()*2));
+  goldTick(dt,di);
   // front plants
   for(const p of plants)if(!p.back)drawPlant(p,di,1);
   // bubbles
@@ -560,15 +572,16 @@ function showFish(){
   const a=aliveFish();const gone=S.fish.filter(f=>!f.alive);
   let h=`<h2>Mes poissons</h2><div class="sub">${a.length} poisson${a.length>1?"s":""} · série de ${S.streak} jour${S.streak>1?"s":""} 🔥${S.eggs.length?` · ${S.eggs.length} ponte${S.eggs.length>1?"s":""} en cours 🥚`:""}</div>`;
   for(const f of a){const age=ageDays(f);h+=`<div class="fishrow"><canvas data-sp="${f.sp}" data-p="${Math.max(0,(.6-f.health)*1.6)}" data-b="${f.health<.12?1:0}"></canvas><div style="flex:1"><div class="n">${f.name} <span style="opacity:.6;font-weight:500;font-size:12px">${SPECIES[f.sp].name}</span></div><div class="m">${moodOf(f)} · ${age<1?"bébé":age<6?Math.floor(age)+" j":"adulte"}</div><div class="bars">🍤${barH(f.food,"#ffb36b")} ❤️${barH(f.health,f.health<.3?"#ff7a7a":"#ff9db5")} 😊${barH(f.happy,"#8ff0c8")}</div></div></div>`}
+  if(!window.__visit)h+=`<div style="display:flex;gap:8px;margin-top:12px"><button class="btn alt" id="xAlbum" style="flex:1">📖 Album</button><button class="btn alt" id="xVisit" style="flex:1">👀 Inviter un pote</button></div>`;
   if(gone.length)h+=`<div class="memorial">🕯️ Partis : ${gone.map(f=>f.name).join(", ")}</div>`;
-  openSheet(h,()=>body.querySelectorAll("canvas[data-sp]").forEach(c=>miniFish(c,c.dataset.sp,+c.dataset.p,c.dataset.b==="1")));
+  openSheet(h,()=>{body.querySelectorAll("canvas[data-sp]").forEach(c=>miniFish(c,c.dataset.sp,+c.dataset.p,c.dataset.b==="1"));const a=document.getElementById("xAlbum");if(a){a.onclick=showAlbum;document.getElementById("xVisit").onclick=shareVisit;}});
 }
 let shopTab="fish";
 document.getElementById("oShop").onclick=()=>showShop();
 function showShop(){
   let h=`<h2>Boutique</h2><div class="sub">Tu as ${S.shells} 🐚 · gagne des coquillages en t'occupant d'eux chaque jour</div><div class="tabs"><button data-t="fish" class="${shopTab==="fish"?"on":""}">Poissons</button><button data-t="decor" class="${shopTab==="decor"?"on":""}">Déco</button><button data-t="up" class="${shopTab==="up"?"on":""}">Matériel</button></div><div class="grid">`;
-  if(shopTab==="fish")for(const k in SPECIES){const s=SPECIES[k];const price=s.price||10;h+=`<div class="card"><canvas data-sp="${k}"></canvas><div class="t">${s.name}</div><div class="d">${s.desc}</div><button class="btn ${S.shells<price||!cycled()?"dis":""}" data-buy="f:${k}">${price} 🐚</button></div>`}
-  if(shopTab==="decor")for(const k in DECOR){const d=DECOR[k];const cnt=S.decor.filter(x=>x.k===k).length;const has=d.multi?cnt>=d.multi:cnt>0;h+=`<div class="card"><div class="t">${d.name}</div><div class="d">${d.desc}</div><button class="btn ${has?"alt":S.shells<d.price?"dis":""}" data-buy="d:${k}">${has?"Déplacer":d.price+" 🐚"}</button></div>`}
+  if(shopTab==="fish")for(const k in SPECIES){const s=SPECIES[k];if(s.hidden)continue;const price=s.price||10;h+=`<div class="card"><canvas data-sp="${k}"></canvas><div class="t">${s.name}</div><div class="d">${s.desc}</div><button class="btn ${S.shells<price||!cycled()?"dis":""}" data-buy="f:${k}">${price} 🐚</button></div>`}
+  if(shopTab==="decor")for(const k in DECOR){const d=DECOR[k];if(d.lock&&!(S.unl||{})[k])continue;const cnt=S.decor.filter(x=>x.k===k).length;const has=d.multi?cnt>=d.multi:cnt>0;h+=`<div class="card"><div class="t">${d.name}</div><div class="d">${d.desc}</div><button class="btn ${has?"alt":S.shells<d.price?"dis":""}" data-buy="d:${k}">${has?"Déplacer":d.price+" 🐚"}</button></div>`}
   if(shopTab==="up")for(const k in UPGRADES){const u=UPGRADES[k];const has=S.up[k];h+=`<div class="card"><div class="t">${u.ic} ${u.name}</div><div class="d">${u.desc}</div><button class="btn ${has?"alt":S.shells<u.price?"dis":""}" data-buy="u:${k}">${has?"Installé ✓":u.price+" 🐚"}</button></div>`}
   h+="</div>";
   openSheet(h,()=>{body.querySelectorAll("canvas[data-sp]").forEach(c=>miniFish(c,c.dataset.sp));
@@ -578,7 +591,7 @@ function showShop(){
 function freeX(){const xs=S.decor.map(d=>d.x);let best=.5,bd=0;for(let i=0;i<20;i++){const x=.1+Math.random()*.8;const d=Math.min(...xs.map(v=>Math.abs(v-x)),1);if(d>bd){bd=d;best=x}}return best}
 function buy(code){
   const [t,k]=code.split(":");
-  if(t==="f"){if(!cycled())return toast(!hasWater()?"Il faut d'abord de l'eau 💧":!S.up.filtre?"Installe un filtre avant d'accueillir des poissons 🌀":`L'eau n'est pas encore prête, encore ${fmtLeft()} ⏳`);const price=SPECIES[k].price||10;if(S.shells<price)return toast("Pas encore assez de coquillages 🐚");if(aliveFish().length>=12)return toast("L'aquarium est plein, ils ont besoin de place 🙂");S.shells-=price;const f=newFish(k,{born:Date.now()-12*H});S.fish.push(f);addFishObj(f,W/2,30);toast(`Bienvenue à ${f.name} ! 🐠`);renderSetup();}
+  if(t==="f"){if(!cycled())return toast(!hasWater()?"Il faut d'abord de l'eau 💧":!S.up.filtre?"Installe un filtre avant d'accueillir des poissons 🌀":`L'eau n'est pas encore prête, encore ${fmtLeft()} ⏳`);const price=SPECIES[k].price||10;if(S.shells<price)return toast("Pas encore assez de coquillages 🐚");if(aliveFish().length>=12)return toast("L'aquarium est plein, ils ont besoin de place 🙂");S.shells-=price;const f=newFish(k,{born:Date.now()-12*H});S.seen[k]=1;S.fish.push(f);addFishObj(f,W/2,30);toast(`Bienvenue à ${f.name} ! 🐠`);renderSetup();}
   if(t==="d"){const cnt=S.decor.filter(x=>x.k===k).length;const has=DECOR[k].multi?(cnt>=DECOR[k].multi?S.decor.find(x=>x.k===k):null):S.decor.find(x=>x.k===k);if(!hasWater())return toast("Remplis d'abord l'aquarium 💧");if(has){has.x=freeX();toast("Déco déplacée ✨")}else{if(S.shells<DECOR[k].price)return toast("Pas encore assez de coquillages 🐚");S.shells-=DECOR[k].price;S.decor.push({k,x:freeX()});toast(`${DECOR[k].name} installé ✨`)}buildPlants()}
   if(t==="u"){if(S.up[k])return;if(S.shells<UPGRADES[k].price)return toast("Pas encore assez de coquillages 🐚");S.shells-=UPGRADES[k].price;S.up[k]=1;toast(`${UPGRADES[k].name} installé ✓`);maybeStartCycle()}
   updHud();save();showShop();
@@ -603,7 +616,7 @@ function showCare(){
 }
 // hidden admin: tap the shell counter 7 times quickly
 let shellTaps=[];
-document.getElementById("shells").addEventListener("click",()=>{const n=Date.now();shellTaps=shellTaps.filter(t=>n-t<3000);shellTaps.push(n);if(shellTaps.length>=7){shellTaps=[];const c=prompt("…");if(c&&c.trim()==="+100"){addShells(100,"🐚");return}if(c&&/^AQ:/i.test(c.trim())){try{const json=b64d(c.trim().slice(3));const d=JSON.parse(json);if(d&&d.v===2&&d.fish){window.__noSave=1;localStorage.setItem(KEY,json);location.reload();return}}catch(e){}toast("Code de transfert invalide");return}if(c&&c.trim().toUpperCase()==="CYCLE"){if(!hasWater()){S.setup.water=1;S.water=1;fillAnim=0}S.setup.cycleStart=Date.now()-CYCLE_H*H-1000;save();renderSetup();updHud();toast("✅ L'eau est prête ! Tu peux adopter ton premier poisson.");return}if(c&&c.trim().toUpperCase()===ADMIN_CODE){for(const f of S.fish){if(!f.alive){f.alive=true;f.mourned=0;delete f.diedAt;delete f.cause}f.health=1;f.food=1;f.sick=0;f.happy=.9}S.water=1;S.algae=S.algae.map(()=>0);S.temp=25.5;algaeDirty=true;syncFishObj();save();updHud();toast("✨ Tout le monde est en pleine forme.")}}});
+document.getElementById("shells").addEventListener("click",()=>{const n=Date.now();shellTaps=shellTaps.filter(t=>n-t<3000);shellTaps.push(n);if(shellTaps.length>=7){shellTaps=[];const c=prompt("…");if(c&&c.trim()==="+100"){addShells(100,"🐚");return}if(c&&c.trim().toUpperCase()==="KOI"){spawnGold();return}if(c&&/^AQ:/i.test(c.trim())){try{const json=b64d(c.trim().slice(3));const d=JSON.parse(json);if(d&&d.v===2&&d.fish){window.__noSave=1;localStorage.setItem(KEY,json);location.reload();return}}catch(e){}toast("Code de transfert invalide");return}if(c&&c.trim().toUpperCase()==="CYCLE"){if(!hasWater()){S.setup.water=1;S.water=1;fillAnim=0}S.setup.cycleStart=Date.now()-CYCLE_H*H-1000;save();renderSetup();updHud();toast("✅ L'eau est prête ! Tu peux adopter ton premier poisson.");return}if(c&&c.trim().toUpperCase()===ADMIN_CODE){for(const f of S.fish){if(!f.alive){f.alive=true;f.mourned=0;delete f.diedAt;delete f.cause}f.health=1;f.food=1;f.sick=0;f.happy=.9}S.water=1;S.algae=S.algae.map(()=>0);S.temp=25.5;algaeDirty=true;syncFishObj();save();updHud();toast("✨ Tout le monde est en pleine forme.")}}});
 
 // ================= SETUP =================
 let setupMin=false,cycleNotified=false;
@@ -648,6 +661,38 @@ if(location.hash.startsWith("#demo")){const h=location.hash;if(h.includes("night
   if(h.includes("rich")){S.shells=64;S.decor.push({k:"torii",x:.38},{k:"coffre",x:.58},{k:"lanterne",x:.25},{k:"corail",x:.82});for(const sp of["clown","neon","neon","betta","ange","koi"]){const f=newFish(sp,{born:Date.now()-5*24*H});S.fish.push(f);addFishObj(f)}S.algae=S.algae.map((v,i)=>i%7<3?.6:.1);algaeDirty=true;S.eggs.push({sp:"rouge",t:Date.now()-3*H,x:.45});buildPlants();}
   if(h.includes("sick")){S.fish[0].health=.08;S.fish[1].sick=1;S.fish[1].health=.3;S.water=.25;S.temp=21;}
   updHud();renderSetup();}
+
+// ================= KOÏ DORÉ =================
+let gold=null;
+function nightKey(){const d=new Date(Date.now()-8*H);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+function goldTick(dt,di){
+  if(!gold&&di.L<.3&&hasWater()&&S.koiN!==nightKey()&&!window.__visit){S.koiN=nightKey();save();if(Math.random()<1/50)spawnGold();}
+  if(!gold)return;
+  gold.x+=gold.vx*dt*(gold.got?4:1);gold.y+=Math.sin(T*.7)*6*dt;
+  ctx.save();ctx.translate(gold.x,gold.y);if(gold.vx<0)ctx.scale(-1,1);ctx.shadowColor="#ffd34d";ctx.shadowBlur=18;drawFish(ctx,"koidor",60*Math.min(1.4,Math.max(1,W/360)),T*4,.25,0,true);ctx.restore();
+  if(Math.random()<dt*3)particles.push({x:gold.x,y:gold.y,vx:(Math.random()-.5)*10,vy:-10,life:.6,spark:1});
+  if(gold.x<-120||gold.x>W+120)gold=null;
+}
+function spawnGold(){const l=Math.random()<.5;gold={x:l?-80:W+80,y:Hh*(.3+Math.random()*.3),vx:(l?1:-1)*24};}
+function catchGold(){gold.got=1;S.seen.koidor=1;S.unl=S.unl||{};const first=!S.unl.statue;S.unl.statue=1;addShells(20,"✨ Le koï doré t'a salué");if(first)setTimeout(()=>toast("🗿 Nouvelle déco débloquée : statue du koï doré"),3600);}
+
+// ================= ALBUM =================
+function showAlbum(){
+  const ks=Object.keys(SPECIES);const n=ks.filter(k=>S.seen[k]).length;
+  let h=`<h2>Album</h2><div class="sub">${n} / ${ks.length} espèces</div><div class="grid">`;
+  for(const k of ks){const sp=SPECIES[k],ok=S.seen[k];h+=`<div class="card" style="${ok?"":"opacity:.45"}">${ok?`<canvas data-sp="${k}"></canvas>`:`<div style="height:60px;display:grid;place-items:center;font-size:26px">❔</div>`}<div class="t">${ok?sp.name:"???"}</div><div class="d">${ok?sp.desc:(sp.hidden?"Une rumeur la nuit…":"Pas encore rencontré")}</div></div>`}
+  h+=`</div>`;
+  openSheet(h,()=>body.querySelectorAll("canvas[data-sp]").forEach(c=>miniFish(c,c.dataset.sp)));
+}
+// ================= VISITE =================
+function shareVisit(){
+  const snap=Object.assign({},S,{algae:[],dead:[]});const url=location.origin+location.pathname+"#visite="+b64e(JSON.stringify(snap));
+  if(navigator.share)navigator.share({title:"Mon aquarium",text:"Viens voir mon aquarium 🐠",url}).catch(()=>{});
+  else navigator.clipboard.writeText(url).then(()=>toast("🔗 Lien copié, envoie-le à un pote"),()=>prompt("Copie ce lien :",url));
+}
+if(window.__visit){document.body.classList.add("visit");const b=document.createElement("div");b.className="pill glass";b.id="visitTag";b.innerHTML="👀 Tu visites l'aquarium d'un pote";document.body.appendChild(b);}
+// real weather (optional, silent)
+fetch("https://api.open-meteo.com/v1/forecast?latitude=48.92&longitude=2.25&current=temperature_2m").then(r=>r.json()).then(j=>{window.__wxT=j.current.temperature_2m}).catch(()=>{});
 requestAnimationFrame(frame);
 </script>
 </body>
