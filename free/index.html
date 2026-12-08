@@ -1130,7 +1130,7 @@ async function doSearch(q){
   if(handleLink(q))return;
   if(q===sQ&&curSec==="search")return;sQ=q;curSec="search";
   document.querySelectorAll("#dividers [data-s]").forEach(b=>b.classList.remove("sel"));
-  toast("Recherche…");const pa=Z("recherche2?q="+encodeURIComponent(q)).catch(()=>({})),pb=Z("fullsearch2/"+encodeURIComponent(q)).catch(()=>({}));
+  toast("Recherche…");const pa=Z("recherche2?q="+encodeURIComponent(q)).catch(()=>({})),pb=Z("yt?q="+encodeURIComponent(q)).then(d=>d&&d.tab_video&&d.tab_video.length?d:Z("fullsearch2/"+encodeURIComponent(q))).catch(()=>Z("fullsearch2/"+encodeURIComponent(q)).catch(()=>({err:1})));
   const ql=q.toLowerCase();let A=[],T=[];
   const show=()=>{if(q!==sQ)return;crateItems=T.concat(A);layoutCrate(true);$("crate").classList.remove("closed")};
   const a=await pa;if(q!==sQ)return;
@@ -1140,9 +1140,10 @@ async function doSearch(q){
   const b=await pb;if(q!==sQ)return;
   const tr=(b.tab_video||[]).filter(v=>v&&v.key).map(v=>zSong(v,null));
   const sc=s=>((s.artist||"").toLowerCase().includes(ql)?2:0)+((s.title||"").toLowerCase().includes(ql)?1:0);
-  tr.sort((x,y)=>sc(y)-sc(x));const t8=tr.slice(0,8);
+  tr.sort((x,y)=>sc(y)-sc(x));const t8=tr.slice(0,10);
   T=t8.map((s,i)=>({local:true,songs:t8,startIdx:i,name:"🎵 "+s.title+" · "+s.artist,img:s.cover,plTitle:"Recherche"}));
-  if(!A.length&&!T.length){toast("Rien trouvé pour « "+q+" »");return}
+  if(!A.length&&!T.length){toast(b.err?"La recherche ne répond pas, vérifie ta connexion et réessaie":"Rien trouvé pour « "+q+" »");return}
+  toast((T.length+A.length)+" résultats · touche le bac");
   const keep=crateIdx;show();if(A.length&&T.length){crateIdx=Math.min(crateItems.length,keep+T.length);layoutCrate()}
 }
 async function zArtist(id){toast("Chargement…");try{const d=await Z("json/artist/"+id);curSec="search";
