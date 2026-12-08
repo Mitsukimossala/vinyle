@@ -173,10 +173,10 @@ body.t-platine #crateBtn{background:rgba(0,0,0,.08)}
 #searchBtn{right:calc(env(safe-area-inset-right) + 62px)!important;width:40px}
 #shareBtn{right:calc(env(safe-area-inset-right) + 110px)!important;width:40px}
 #crateBtn{left:calc(env(safe-area-inset-left) + 14px)!important;padding:0 14px 0 11px!important}
-#friendBtn{position:fixed;left:calc(env(safe-area-inset-left) + 16px)!important;bottom:calc(env(safe-area-inset-bottom) + 16px)!important;top:auto!important;z-index:5;width:40px;padding:0!important}
+#friendBtn,#plBtn{position:fixed;left:calc(env(safe-area-inset-left) + 16px)!important;bottom:calc(env(safe-area-inset-bottom) + 16px)!important;top:auto!important;z-index:5;width:40px;padding:0!important}
 #frPrev{display:flex;align-items:center;gap:12px;text-align:left;margin:6px 0 16px;padding:10px;border-radius:14px;background:rgba(255,255,255,.07)}
 #frPrev img{width:56px;height:56px;border-radius:8px;object-fit:cover;flex:none;background:#222}
-#frPrev b{display:block;font-size:15px}#frPrev i{font-style:normal;font-size:12px;opacity:.65}
+#frPrev b{display:block;font-size:15px}#plList{max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:6px}#plList button{display:flex;align-items:center;gap:10px;text-align:left;background:rgba(255,255,255,.07);color:#fff;font-weight:600;font-size:14px;padding:8px}#plList img,#plList .ph{width:40px;height:40px;border-radius:6px;object-fit:cover;flex:none;background:linear-gradient(135deg,#7b2ff7,#f107a3)}#frPrev i{font-style:normal;font-size:12px;opacity:.65}
 #crateX,#pickClose{width:40px;padding:0!important}
 body.t-platine .ic{background:rgba(255,255,255,.55)!important;border-color:rgba(0,0,0,.1)!important;color:#141418!important}
 .btn{transition:transform .15s cubic-bezier(.3,1.6,.5,1),opacity .2s}.btn:active{transform:scale(.86)}
@@ -262,7 +262,7 @@ body.t-platine .ic{background:rgba(255,255,255,.55)!important;border-color:rgba(
 </div>
 
 <button id="crateBtn" class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/></svg><span>Bac à vinyles</span></button><button id="plusBtn" class="ic" aria-label="Titres de l'album"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v12M6 12h12"/></svg></button><button id="searchBtn" class="ic" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg></button><button id="shareBtn" class="ic" aria-label="Partager en story"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M8 11H6.5a1.5 1.5 0 0 0-1.5 1.5v6A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H16"/></svg></button>
-<button id="friendBtn" class="ic" aria-label="Amis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.3c2.4.2 4 1.7 4.5 4.2"/></svg></button>
+<button id="plBtn" class="ic" aria-label="Ajouter à la playlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h11M4 11h11M4 16h7M18 13v8M14 17h8"/></svg></button>
 <div id="tl"><div id="tlCard"><div id="tlHead"><img id="tlImg" alt=""><div><h3 id="tlTitle"></h3><small id="tlSub"></small></div><button id="tlX" aria-label="Fermer">✕</button></div><div id="tlList"></div><div id="tlFoot">33⅓ TOURS · STÉRÉO · VINYLE</div></div></div>
 <div id="crate" class="fx-b"><input id="search" type="search" placeholder="Rechercher sur Spotify" autocomplete="off" autocorrect="off" spellcheck="false"><div id="crateTop"><button id="crateX" class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <div id="dividers"><button data-s="playlists" class="sel">Playlists</button><button data-s="albums">Albums</button><button data-s="recent">Récents</button><button data-s="liked">Likés</button><button data-s="mine">Mes sons</button></div>
@@ -275,7 +275,7 @@ body.t-platine .ic{background:rgba(255,255,255,.55)!important;border-color:rgba(
 const CID=()=>localStorage.getItem("cid")||"79bcba0ec62844209b2b4e8b7b354605";
 const $=id=>document.getElementById(id);
 const REDIRECT=location.origin+location.pathname;
-const SCOPES="user-read-currently-playing user-read-playback-state user-modify-playback-state playlist-read-private user-library-read user-read-recently-played";
+const SCOPES="user-read-currently-playing user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private user-library-read user-read-recently-played";
 const LS=localStorage;
 let state={playing:false,progress:0,duration:0,ts:0,id:null};
 
@@ -407,7 +407,7 @@ async function login(){
 async function tokenReq(body){
   const r=await fetch("https://accounts.spotify.com/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(body)});
   const j=await r.json();if(!r.ok)throw new Error(j.error_description||j.error||"token");
-  LS.setItem("at",j.access_token);LS.setItem("exp",Date.now()+(j.expires_in-60)*1000);if(j.refresh_token)LS.setItem("rt",j.refresh_token);
+  LS.setItem("at",j.access_token);if(j.scope)LS.setItem("scp",j.scope);LS.setItem("exp",Date.now()+(j.expires_in-60)*1000);if(j.refresh_token)LS.setItem("rt",j.refresh_token);
 }
 async function token(){
   if(LS.getItem("at")&&Date.now()<+LS.getItem("exp"))return LS.getItem("at");
@@ -471,7 +471,7 @@ async function loadCrate(sec){$("crate").classList.add("closed");if($("search"))
   $("recs").innerHTML="";let items=[];
   if(sec!=="mine"&&!LS.getItem("rt")&&!LS.getItem("at")){crateItems=[];crateIdx=0;layoutCrate(true);showLogin();return}
   try{
-    if(sec==="mine"){items=await localItems();if(!items.length)toast("Ajoute tes sons dans ⚙︎ Réglages > Mes sons")}
+    if(sec==="mine"){items=await localItems();{const f=favIds(),all=items.length?items[0].songs:[],fs=f.map(id=>all.find(x=>x.id===id)).filter(Boolean);if(fs.length)items.unshift({local:true,fav:true,img:burl(fs[0].cover,"c"+fs[0].id+(fs[0].cv||"")),name:"⭐ Mes favoris",songs:fs,startIdx:0,allMine:true})}if(!items.length)toast("Ajoute tes sons dans ⚙︎ Réglages > Mes sons")}
     if(sec==="playlists"){const d=await api("/me/playlists?limit=50");items=(d?d.items:[]).filter(Boolean).map(p=>({img:p.images&&p.images[0]&&p.images[0].url,name:p.name,ctx:p.uri}))}
     if(sec==="albums"){const d=await api("/me/albums?limit=50");items=(d?d.items:[]).map(a=>({img:a.album.images[0]&&a.album.images[0].url,name:a.album.name,ctx:a.album.uri}))}
     if(sec==="recent"){const d=await api("/me/player/recently-played?limit=50");const seen=new Set();(d?d.items:[]).forEach(x=>{const t=x.track;if(seen.has(t.id))return;seen.add(t.id);items.push({img:t.album.images[0]&&t.album.images[0].url,name:t.name,uris:[t.uri],alb:t.album.uri,tu:t.uri})})}
@@ -682,7 +682,7 @@ async function fetchTracks(it){
   return {ctx,title,sub,img,tracks:out,list:it.tl||(!ctx&&it.uris)?out.map(t=>t.uri):null};
 }
 async function openTracks(it){
-  if(it.local&&!it.demo){it={...it,demo:{local:true,title:(it.allMine?"Mes sons":it.songs[0].album),sub:it.allMine?"Mes sons":it.songs[0].artist,img:it.img,tracks:it.songs.map((x,i)=>({n:it.allMine?i+1:(x.track||i+1),disc:x.disc,name:x.title,ar:x.artist,ms:x.dur,uri:"local:"+x.id,idx:i}))}}}
+  if(it.local&&!it.demo){it={...it,demo:{local:true,title:(it.fav?"Mes favoris":it.allMine?"Mes sons":it.songs[0].album),sub:it.allMine?"Mes sons":it.songs[0].artist,img:it.img,tracks:it.songs.map((x,i)=>({n:it.allMine?i+1:(x.track||i+1),disc:x.disc,name:x.title,ar:x.artist,ms:x.dur,uri:"local:"+x.id,idx:i}))}}}
   const T=$("tl");$("tlTitle").textContent=it.name||"";$("tlSub").textContent="Chargement…";$("tlImg").src=it.img||"";$("tlList").innerHTML="";T.classList.add("show");
   let r;if(it.demo)r=it.demo;else{try{r=await fetchTracks(it)}catch(e){r=null}}
   if(!r||!r.tracks.length){$("tlSub").textContent="Aucun titre trouvé";return}
@@ -807,23 +807,37 @@ async function showMine(){const box=$("mineList");if(!box)return;await seedBase(
     r.querySelector("button").onclick=async()=>{if(!confirm("Supprimer « "+x.title+" » ?"+(x.base?" (son de base : tu pourras le restaurer)":"")))return;if(LOC.on&&locTrack()&&locTrack().id===x.id){locStop()}await DB.del(x.id);showMine()};box.appendChild(r)})}
 
 
-/* ---------- amis : envoyer ce son ---------- */
-const SITE="https://vinyle-mitsuki.vercel.app/";
-function curShare(){const tu=state.tu||"";const t=$("title").textContent,a=$("artist").textContent;
-  let m=tu.match(/^local:(mino\d+)$/);if(m)return{t,a,url:SITE+"?son="+m[1]};
-  if(tu.startsWith("local:"))return{t,a,localOnly:true};
-  m=tu.match(/^spotify:track:(\w+)$/);if(m)return{t,a,sp:"https://open.spotify.com/track/"+m[1],url:SITE+"?sp="+m[1]};
-  return null}
-function showFriends(){const c=curShare();
-  $("card").innerHTML=`<h1>👥 Amis</h1>`+(c?`<div id="frPrev"><img alt=""><div><b></b><i></i></div></div><button id="frSend">Envoyer ce son</button>`:`<p>Lance un son d'abord, puis envoie-le à un pote.</p>`)+`<button class="ghost" id="frX" style="margin-top:10px">Fermer</button>`;
-  if(c){$("frPrev").querySelector("img").src=curImg||"mino/cover.jpg";$("frPrev").querySelector("b").textContent=c.t;$("frPrev").querySelector("i").textContent=c.a;$("frSend").onclick=()=>sendSong(c)}
+/* ---------- ajouter à la playlist ---------- */
+const FAVK="favs";function favIds(){try{return JSON.parse(LS.getItem(FAVK)||"[]")}catch(e){return[]}}
+function curPl(){const tu=state.tu||"";const t=$("title").textContent,a=$("artist").textContent;
+  if(tu.startsWith("local:"))return{t,a,local:tu.slice(6)};
+  if(/^spotify:track:\w+$/.test(tu))return{t,a,uri:tu};return null}
+function plCard(c,body){$("card").innerHTML=`<h1>➕ Ajouter à la playlist</h1>`+(c?`<div id="frPrev"><img alt=""><div><b></b><i></i></div></div>`:"")+body+`<button class="ghost" id="frX" style="margin-top:10px">Fermer</button>`;
+  if(c){$("frPrev").querySelector("img").src=curImg||"mino/cover.jpg";$("frPrev").querySelector("b").textContent=c.t;$("frPrev").querySelector("i").textContent=c.a}
   $("frX").onclick=()=>$("overlay").classList.remove("show");$("overlay").classList.add("show")}
-async function sendSong(c){
-  if(c.localOnly){toast("Ce son est seulement sur ton tel, il ne peut pas être envoyé");return}
-  const text="Écoute ça sur mon vinyle 🎶 "+c.t+" – "+c.a+(c.sp?"\nSur Spotify : "+c.sp:"");
-  if(navigator.share){try{await navigator.share({title:c.t+" · Vinyle",text:text+"\n",url:c.url});$("overlay").classList.remove("show")}catch(e){}return}
-  try{await navigator.clipboard.writeText(text+"\n"+c.url);toast("Lien copié, colle-le à ton pote 📋")}catch(e){prompt("Copie ce message",text+"\n"+c.url)}}
-$("friendBtn").onclick=showFriends;
+function needRelog(){plCard(null,`<p>Pour ajouter des sons à tes playlists, Spotify doit te redemander l'accès. Reconnecte-toi une fois.</p><button id="relog">Se reconnecter à Spotify</button>`);$("relog").onclick=()=>{LS.removeItem("at");LS.removeItem("rt");login()}}
+async function rawApi(path,opt={}){const t=await token();return fetch("https://api.spotify.com/v1"+path,{...opt,headers:{Authorization:"Bearer "+t,"Content-Type":"application/json",...(opt.headers||{})}})}
+async function showPl(){const c=curPl();
+  if(!c){plCard(null,`<p>Lance un son d'abord, puis ajoute-le à une playlist.</p>`);return}
+  if(c.local){const f=favIds(),has=f.includes(c.local);
+    plCard(c,`<p style="font-size:13px;opacity:.7">Ce son n'est pas sur Spotify : il va dans ta playlist « Mes favoris », sur ce téléphone.</p><button id="favB">${has?"Retirer de Mes favoris":"⭐ Ajouter à Mes favoris"}</button>`);
+    $("favB").onclick=()=>{let f=favIds();f=has?f.filter(x=>x!==c.local):f.concat(c.local);LS.setItem(FAVK,JSON.stringify(f));$("overlay").classList.remove("show");toast(has?"Retiré de Mes favoris":"Ajouté à Mes favoris ⭐ (bac > Mes sons)");if(curSec==="mine"&&$("crate").classList.contains("show"))loadCrate("mine")};return}
+  if(!LS.getItem("rt")&&!LS.getItem("at")){showLogin();return}
+  if(!LS.getItem("scp")&&LS.getItem("rt")){LS.setItem("exp",0);try{await token()}catch(e){return}}if(!(LS.getItem("scp")||"").includes("playlist-modify")){needRelog();return}
+  plCard(c,`<div id="plList"><p style="opacity:.6">Chargement…</p></div>`);
+  try{if(!me){const r=await rawApi("/me");if(r.ok)me=await r.json()}
+    const r=await rawApi("/me/playlists?limit=50");if(r.status===403){$("plList").innerHTML="<p>Spotify refuse ce compte. Il doit être ajouté dans User Management de ton appli Spotify.</p>";return}
+    const d=r.ok?await r.json():{items:[]};const ls=(d.items||[]).filter(p=>p&&(p.collaborative||(me&&p.owner&&p.owner.id===me.id)));
+    const L=$("plList");L.innerHTML=ls.length?"":"<p>Aucune playlist à toi. Crée-en une dans Spotify.</p>";
+    ls.forEach(p=>{const b=document.createElement("button");const im=p.images&&p.images[0]&&p.images[0].url;b.innerHTML=(im?'<img alt="">':'<span class="ph"></span>')+'<span></span>';if(im)b.querySelector("img").src=im;b.querySelector("span:last-child").textContent=p.name;b.onclick=()=>addTo(p,c.uri);L.appendChild(b)})
+  }catch(e){}}
+async function addTo(p,uri){const body=JSON.stringify({uris:[uri]});
+  let r=await rawApi("/playlists/"+p.id+"/items",{method:"POST",body});
+  if(r.status===404||r.status===405)r=await rawApi("/playlists/"+p.id+"/tracks",{method:"POST",body});
+  if(r.ok){$("overlay").classList.remove("show");toast("Ajouté à « "+p.name+" » ✅");return}
+  if(r.status===403||r.status===401){needRelog();return}
+  toast("Ajout raté, réessaie")}
+$("plBtn").onclick=showPl;
 
 /* ---------- demo mode (?demo) ---------- */
 function demo(){render({is_playing:true,progress_ms:84000,device:{name:"iPhone"},item:{id:"x",name:"BRUME",duration_ms:221000,artists:[{name:"Artiste fictif"}],album:{images:[{url:"demo.jpg"}]}}});}
