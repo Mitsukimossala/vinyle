@@ -1074,6 +1074,11 @@ Object.defineProperty(LOC,"audio",{get(){const s=LOC.list[LOC.i];return s&&s.yt?
 ["play","pause","loadedmetadata","seeked"].forEach(ev=>YTA.addEventListener(ev,()=>{if(LOC.on)locRender()}));
 YTA.addEventListener("play",()=>{if(!$("ytw").classList.contains("keep"))$("ytw").classList.remove("show")});
 ["play","pause","loadedmetadata","seeked"].forEach(ev=>YTA.addEventListener(ev,()=>msState({target:YTA})));
+let ytWas=false;
+document.addEventListener("visibilitychange",()=>{const s=LOC.on&&locTrack();if(!s||!s.yt)return;
+  if(document.hidden){ytWas=!YTA.paused;if(ytWas)[250,900,2000].forEach(t=>setTimeout(()=>{try{if(document.hidden&&ytP&&ytP.getPlayerState()!==1)ytP.playVideo()}catch(e){}},t))}
+  else if(ytWas&&YTA.paused){try{ytP.playVideo()}catch(e){}}});
+window.addEventListener("pagehide",()=>{const s=LOC.on&&locTrack();if(s&&s.yt&&!YTA.paused)try{ytP.playVideo()}catch(e){}});
 YTA.addEventListener("ended",()=>{if(LOC.on){if(LOC.i<LOC.list.length-1)locLoad(LOC.i+1);else locRender()}});
 
 /* ---- lecteur ---- */
