@@ -288,7 +288,7 @@ let state={playing:false,progress:0,duration:0,ts:0,id:null};
 
 
 /* ---------- settings ---------- */
-const DEF={theme:"marbre",vinyl:"cover",bg:"cover",clock:"1",lab:"awesome",wm:"bleu",cbg:"clair"};
+const DEF={theme:"marbre",vinyl:"cover",bg:"cover",clock:"1",lab:"awesome",wm:"bleu",cbg:"clair",mag:"dessin"};
 const THEMES={platine:{vinyl:"black",bg:"plain"},marbre:{vinyl:"cover",bg:"cover"},verre:{vinyl:"clear",bg:"cover"}};
 const cfg=Object.assign({},DEF,JSON.parse(LS.getItem("cfg")||"{}"));
 function applyCfg(){
@@ -358,7 +358,7 @@ function showSettings(){
   $("card").innerHTML=`<div id="set"><button id="setX">OK ✓</button><h1>Réglages</h1>
   <div class="row"><b>Cassette</b>${opt("lab",[["awesome","Awesome Mix"],["sel","SEL vintage"],["tdk","TDK"]])}</div>
   <div class="row"><b>Walkman</b>${opt("wm",[["bleu","Bleu & orange"],["creme","Crème"],["noir","Noir"],["rouge","Rouge"],["orange","Orange"],["clair","Transparent"]])}</div>
-  <div class="row"><b>Fond</b>${opt("cbg",[["clair","Uni clair"],["bureau","Bureau rétro"],["chambre","Chambre 80s"],["degrade","Dégradé pochette"]])}</div>
+  <div class="row"><b>Fond</b>${opt("cbg",[["clair","Uni clair"],["bureau","Bureau rétro"],["chambre","Chambre 80s"],["degrade","Dégradé pochette"]])}</div><div class="row"><b>Magasin</b>${opt("mag",[["dessin","Dessin"],["photo","Photo"]])}</div>
   <div class="row"><b>Horloge</b>${opt("clock",[["1","Afficher"],["0","Cacher"]])}</div>
   <div class="row"><b>Icône</b><div id="icPick" style="display:flex;gap:8px;flex-wrap:wrap">${[1,2,3,4,5,6].map(n=>`<img src="ic${n}.png" data-n="${n}" style="width:44px;height:44px;border-radius:10px;cursor:pointer;outline:${(LS.getItem("icon")||"2")==n?"2.5px solid #fff":"0"};outline-offset:2px">`).join("")}</div></div>
   <p style="font-size:11px;opacity:.6;margin:4px 0 10px">Pour changer l'icône : supprime l'ancienne de l'écran d'accueil, puis Partager &gt; Sur l'écran d'accueil</p>
@@ -1282,6 +1282,10 @@ let lastId=null,a1=0,a2=0,lt=performance.now();
 #cpkX{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:14px;border:0;border-radius:99px;width:40px;height:40px;background:rgba(0,0,0,.5);color:#fff;font-size:18px}
 #cpk.hot #scene,body.cpkhot #scene{filter:drop-shadow(0 0 18px #1ed760)}
 #pick{display:none!important}
+#crate.shop.ph{background:#1a110b url(/cassette/shop_mur.jpg) top center/100% auto no-repeat!important}
+#crate.shop.ph::before,#crate.shop.ph::after,#crate.shop.ph #shWall{display:none}
+#crate.shop.ph #shBin{background:#3a2312 url(/cassette/shop_bois.jpg) center/cover;box-shadow:inset 0 0 0 6px rgba(40,22,10,.8),0 20px 30px rgba(0,0,0,.6)}
+#crate.shop.ph #search{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 40px)!important}#crate.shop.ph #shHint{bottom:calc(env(safe-area-inset-bottom) + 12px)}#crate.shop.ph #shBin::before{background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.1))}
 </style>
 <script>
 (()=>{const C=$("crate");C.classList.add("shop");
@@ -1291,7 +1295,7 @@ const B=document.createElement("div");B.id="shBin";B.innerHTML='<div id="shIn"><
 const H=document.createElement("div");H.id="shHint";H.textContent="Fais défiler, touche une cassette…";C.appendChild(H);
 const SH=["#151517","#1d2030","#e8432e","#141414","#f6b333","#2f5fb3","#21a9be","#7a3d7e","rgba(200,210,220,.75)","#e48aa0","#2b2b2f"],LB=["#f3ecdb","#efe9d6","#f4f3f1","#f6b333","#fff"],TAGS={mine:"MES SONS",playlists:"PLAYLISTS",albums:"ALBUMS",recent:"RÉCENTS",liked:"LIKÉS",search:"RECHERCHE"};
 const esc=t=>String(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-window.layoutCrate=function(){C.classList.remove("closed");const I=$("shIn");$("shTag").textContent=(TAGS[curSec]||"K7")+" · 1 € pièce";
+window.layoutCrate=function(){C.classList.remove("closed");C.classList.toggle("ph",(cfg.mag||"dessin")==="photo");const I=$("shIn");$("shTag").textContent=(TAGS[curSec]||"K7")+" · 1 € pièce";
   if(!crateItems.length){I.innerHTML='<div id="shEmpty">Bac vide pour l\'instant…</div>';return}
   I.innerHTML=crateItems.map((it,i)=>{const sh=SH[(i*7)%SH.length],lb=LB[(i*3)%LB.length],hand=i%2,dark=lb==="#f6b333"?"#2a2018":(hand?"#2f4a9e":"#161618");
     return `<div class="sp" data-i="${i}" style="background:${sh}"><i style="background:${lb}"></i><span style="font-family:${hand?"'Reenie Beanie'":"'Permanent Marker'"};font-size:${hand?18:12}px;color:${dark}">${esc(it.name)}</span>${i%3===1?"<b>1€</b>":""}</div>`}).join("");
