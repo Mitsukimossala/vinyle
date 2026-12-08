@@ -1130,12 +1130,12 @@ function svg(o,pre){pre=pre||"";const s=spec(o),r=s.seed,p=o.pal&&o.pal.length?o
   case"stickers":X+=`<g transform="translate(${30+r()*40} ${108+r()*14}) rotate(${(r()*30-15).toFixed(0)})"><path d="M0 -10 l3 7 l8 1 l-6 5 l2 8 l-7 -4 l-7 4 l2 -8 l-6 -5 l8 -1z" fill="${P(2)}" stroke="#fff" stroke-width="2"/></g>`;break;
   case"doodle":X+=`<path d="M${40+r()*200} ${100+r()*10} q10 -14 20 0 t20 0 t20 0" stroke="#24408e" stroke-width="1.6" fill="none" opacity=".7"/>`;break;}}
  const pl=o.plays||0,wear=pl>=60?4:pl>=30?3:pl>=15?2:pl>=5?1:0;let WE="";const wr2=R(H(KEY(o)+"w"));
- if(wear>=1)WE+=Array.from({length:3+wear*3},()=>{const x=20+wr2()*320,y=14+wr2()*160,l=8+wr2()*26;return `<line x1="${x.toFixed(0)}" y1="${y.toFixed(0)}" x2="${(x+l).toFixed(0)}" y2="${(y+(wr2()-.5)*4).toFixed(0)}" stroke="#fff" stroke-width=".7" opacity="${(.25+wear*.06).toFixed(2)}"/>`}).join("");
+ if(wear>=1)WE+=Array.from({length:3+wear*3},()=>{const x=20+wr2()*320,y=14+wr2()*160,l=8+wr2()*26;return `<line x1="${x.toFixed(0)}" y1="${y.toFixed(0)}" x2="${(x+l).toFixed(0)}" y2="${(y+(wr2()-.5)*4).toFixed(0)}" stroke="${/^#1|^#0/.test(lbBg)?"#d8d2c4":"#7a6a50"}" stroke-width=".8" opacity="${(.22+wear*.08).toFixed(2)}"/>`}).join("");
  if(wear>=2)WE+=`<path d="M352 180 L352 160 Q346 172 332 180Z" fill="#000" opacity=".18"/><path d="M352 160 Q343 166 332 180 L344 178Z" fill="#fffaf0" opacity=".85"/>`;
  if(wear>=3)WE+=`<rect x="12" y="10" width="340" height="170" rx="6" fill="#d9b25c" opacity="${wear>=4?.22:.13}" style="mix-blend-mode:multiply"/><g transform="rotate(-7 60 30)"><rect x="18" y="20" width="86" height="20" fill="#f4ecd2" opacity=".82"/><line x1="18" y1="23" x2="104" y2="23" stroke="#d8cdb0" stroke-width=".6"/></g>`;
  if(wear>=4)WE+=`<rect x="12" y="10" width="340" height="170" rx="6" fill="#000" filter="url(#${ID("P_wr")})" opacity=".45"/><path d="M12 30 Q20 14 40 10" stroke="#8a6a3a" stroke-width="2" fill="none" opacity=".4"/>`;
  const fade=wear>=2?(wear>=4?.45:wear>=3?.62:.78):1;
- if(wear>=4){W=W.replace(/<text id="([^"]*labT)"/,'<text id="$1" opacity=".35"');W+=`<text x="${tx+6}" y="${ty+22}" font-family="'Reenie Beanie',cursive" font-size="26" fill="#24408e" transform="rotate(-3 ${tx} ${ty})">${esc(o.title)}</text>`}
+ if(wear>=4){W=W.replace(/<text id="([^"]*labT)"/,'<text id="$1" opacity=".3"');const tl=Math.min(230,26+esc(o.title).length*13);W+=`<g transform="rotate(-2.5 ${tx} ${ty})"><rect x="${tx-8}" y="${ty-24}" width="${tl}" height="30" fill="#f1e8cf" opacity=".96"/><line x1="${tx-8}" y1="${ty-21}" x2="${tx-8+tl}" y2="${ty-21}" stroke="#d9cdb0" stroke-width=".6"/><text x="${tx}" y="${ty}" font-family="'Reenie Beanie',cursive" font-size="28" fill="#1f3a86">${esc(o.title)}</text></g>`}
  else if(fade<1)W=`<g opacity="${fade}">${W}</g>`;
  const lb=lbBg==="none"?"":`<rect x="12" y="10" width="340" height="170" rx="6" fill="${lbBg}"/>`;
  const win=`<rect x="98" y="84" width="168" height="54" rx="27" fill="${sh.tr?"rgba(20,16,18,.55)":"#141416"}"/><rect x="106" y="90" width="152" height="42" rx="21" fill="${sh.tr?"rgba(10,8,8,.35)":"#0d0b0a"}"/>
@@ -1542,5 +1542,13 @@ setInterval(()=>{if(typeof state==="undefined")return;const id=state.id||null;if
 $("cpkB").onclick=drop;$("cpkX").onclick=()=>{P.classList.remove("show");document.body.classList.remove("cpkon");cur=null};
 })();
 </script>
+<script>/* Lecteur : changer de version (Vinyle / Vinyle gratuit / Cassette / Cassette gratuite) */
+(function(){const V=[["/","Vinyle"],["/free/","Vinyle gratuit"],["/cassette/","Cassette"],["/cassette/free/","Cassette gratuite"]];
+const here=()=>{const p=location.pathname.replace(/index\.html$/,"");return p.startsWith("/cassette/free")?"/cassette/free/":p.startsWith("/cassette")?"/cassette/":p.startsWith("/free")?"/free/":"/"};
+function add(){const S=document.getElementById("set");if(!S||S.querySelector("#lecRow")||!S.querySelector(".row"))return;const r=document.createElement("div");r.className="row";r.id="lecRow";
+ r.innerHTML='<b>Lecteur</b><div class="opts">'+V.map(([u,l])=>`<button data-lec="${u}" class="${here()===u?"sel":""}">${l}</button>`).join("")+"</div>";
+ const f=S.querySelector(".row");f.parentNode.insertBefore(r,f);
+ r.addEventListener("click",e=>{const b=e.target.closest("[data-lec]");if(!b)return;e.stopPropagation();const u=b.dataset.lec;if(u===here())return;location.href=u+location.search.replace(/([?&])code=[^&]*&?/,"$1")})}
+new MutationObserver(add).observe(document.documentElement,{childList:true,subtree:true});document.addEventListener("DOMContentLoaded",add)})();</script>
 </body>
 </html>
