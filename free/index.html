@@ -1171,10 +1171,10 @@ function showPl(){const s=LOC.on&&locTrack();
   if(!s){plCard(null,`<p>Lance un son d'abord, puis ajoute-le à une playlist.</p>`);return}
   if(s.yt)ytRemember(s);const c={t:s.title,a:s.artist};
   const f=favIds(),pls=myPl();
-  plCard(c,`<div id="plList"></div><button class="ghost" id="plNew" style="margin-top:8px">+ Nouvelle playlist</button>`);
+  plCard(c,`<button id="favTop" style="margin:4px 0 10px">${f.includes(s.id)?"★ Retirer des favoris":"⭐ Mettre en favoris"}</button><div id="plList"></div><button class="ghost" id="plNew" style="margin-top:8px">+ Nouvelle playlist</button>`);
   const L=$("plList");
   const row=(name,img,has,fn)=>{const b=document.createElement("button");b.innerHTML=(img?'<img alt="">':'<span class="ph"></span>')+'<span></span>';if(img)b.querySelector("img").src=img;b.querySelector("span:last-child").textContent=(has?"✓ ":"")+name;b.onclick=fn;L.appendChild(b)};
-  row("⭐ Mes favoris","",f.includes(s.id),()=>{let f=favIds();const h=f.includes(s.id);f=h?f.filter(x=>x!==s.id):f.concat(s.id);jset(FAVK,f);done(h,"Mes favoris")});
+  const favT=()=>{let f=favIds();const h=f.includes(s.id);f=h?f.filter(x=>x!==s.id):f.concat(s.id);jset(FAVK,f);done(h,"Mes favoris")};$("favTop").onclick=favT;
   pls.forEach(p=>row("📃 "+p.name,"",p.ids.includes(s.id),()=>{const l=myPl(),q=l.find(x=>x.id===p.id);const h=q.ids.includes(s.id);q.ids=h?q.ids.filter(x=>x!==s.id):q.ids.concat(s.id);jset("mypl",l);done(h,p.name)}));
   $("plNew").onclick=()=>{const n=prompt("Nom de la playlist");if(!n||!n.trim())return;const l=myPl();l.push({id:Date.now().toString(36),name:n.trim(),ids:[s.id]});jset("mypl",l);done(false,n.trim())};
   function done(h,n){$("overlay").classList.remove("show");toast(h?"Retiré de « "+n+" »":"Ajouté à « "+n+" » ✅");if(["playlists","liked"].includes(curSec)&&$("crate").classList.contains("show"))loadCrate(curSec)}}
