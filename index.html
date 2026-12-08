@@ -112,7 +112,7 @@ body.t-platine #crateBtn{background:rgba(0,0,0,.08)}
 #stage{position:absolute;inset:0;perspective:900px;perspective-origin:50% -60%;touch-action:none}
 #recs{position:absolute;left:50%;bottom:20%;width:var(--cw);height:var(--cw);margin-left:calc(var(--cw)/-2);transform-style:preserve-3d}
 #crate{--cw:min(44dvh,30vw)}
-@media (orientation:portrait){#crate{--cw:min(56vw,34dvh)}#recs{bottom:calc(20% + var(--cw)*.3)}}
+@media (orientation:portrait){#crate{--cw:70vw}#recs{bottom:30%}}
 .rec{position:absolute;inset:0;transform-origin:50% 100%;outline:1px solid rgba(255,240,220,.18);transition:transform .28s cubic-bezier(.2,.9,.3,1.15),filter .45s;border-radius:3px;background:#222 center/cover;box-shadow:0 -2px 0 rgba(255,255,255,.12) inset,0 10px 30px rgba(0,0,0,.6);backface-visibility:hidden}
 .rec .nm{position:absolute;left:-40%;right:-40%;top:-34px;text-align:center;font-size:13px;font-weight:700;opacity:0;transition:opacity .3s;text-shadow:0 2px 6px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec .nm{display:none}
@@ -127,7 +127,7 @@ body.t-platine #crateBtn{background:rgba(0,0,0,.08)}
  background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 2px,transparent 2px 33%),repeating-linear-gradient(92deg,rgba(255,220,170,.06) 0 3px,rgba(60,30,10,.08) 3px 7px,transparent 7px 13px),linear-gradient(180deg,#b97f45,#7a4b22 70%,#5c361a);border-radius:6px;box-shadow:0 20px 40px rgba(0,0,0,.7),inset 0 3px 0 rgba(255,255,255,.25),inset 0 -6px 0 rgba(0,0,0,.25)}
 #box::before{content:"";position:absolute;left:38%;right:38%;top:22%;height:18%;border-radius:20px;background:#2a1a0e;box-shadow:inset 0 3px 6px #000}
 #box::after{content:"";position:absolute;left:3%;right:3%;top:-14px;height:14px;background:linear-gradient(#6a4220,#8d5c2f);border-radius:4px 4px 0 0;transform:perspective(300px) rotateX(40deg);transform-origin:bottom}
-@media (orientation:portrait){#box{bottom:20%}}
+@media (orientation:portrait){#box{bottom:18%}}
 #nav{position:absolute;bottom:max(8px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:13px;font-weight:700;color:#f3e2c4;z-index:25;text-shadow:0 2px 6px #000}
 #dividers{position:absolute;top:max(10px,env(safe-area-inset-top));left:56px;right:8px;display:flex;justify-content:center;gap:8px;z-index:25}
 #dividers button{border:0;padding:7px 12px;border-radius:8px 8px 2px 2px;background:linear-gradient(#efe0bf,#cdb488);box-shadow:0 3px 8px rgba(0,0,0,.5);font-family:Georgia,serif;color:#3a2a1a;font-weight:800;font-size:12px;opacity:.6}
@@ -159,7 +159,7 @@ body.t-platine #crateBtn{background:rgba(0,0,0,.08)}
 #crate:not(.closed) #lid{transform:translateY(-140%) rotateX(60deg) rotate(-8deg);opacity:0}
 #tapOpen{position:absolute;left:0;right:0;bottom:calc(2% + var(--cw)*.62 + var(--cw)*.2);text-align:center;font-weight:800;color:#f3e2c4;text-shadow:0 2px 8px #000;z-index:22;transition:opacity .3s;pointer-events:none}
 #crate:not(.closed) #tapOpen{opacity:0}
-@media (orientation:portrait){#lid{bottom:calc(20% + var(--cw)*.62 - 10px)}#tapOpen{bottom:calc(20% + var(--cw)*.82)}}
+@media (orientation:portrait){#lid{bottom:calc(18% + var(--cw)*.62 - 10px)}#tapOpen{bottom:calc(18% + var(--cw)*.82)}}
 .rec .pv{position:absolute;left:12%;top:-9%;width:76%;aspect-ratio:1;border-radius:50%;z-index:-1;background:radial-gradient(circle,#222 0 2%,var(--lc,#444) 2.5% 16%,rgba(0,0,0,.4) 16.5% 17.5%,transparent 18%),repeating-radial-gradient(circle,rgba(255,255,255,.05) 0 1px,transparent 1px 3px),var(--vc,#1a1a1e);box-shadow:0 -2px 6px rgba(0,0,0,.5);clip-path:inset(0 0 88% 0)}
 </style>
 </head>
