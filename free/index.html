@@ -1132,9 +1132,9 @@ async function doSearch(q){
   document.querySelectorAll("#dividers [data-s]").forEach(b=>b.classList.remove("sel"));
   toast("Recherche…");const pa=Z("recherche2?q="+encodeURIComponent(q)).catch(()=>({})),pb=Z("yt?q="+encodeURIComponent(q)).then(d=>d&&d.tab_video&&d.tab_video.length?d:Z("fullsearch2/"+encodeURIComponent(q))).catch(()=>Z("fullsearch2/"+encodeURIComponent(q)).catch(()=>({err:1})));
   const ql=q.toLowerCase();let A=[],T=[];
-  const show=()=>{if(q!==sQ)return;crateItems=T.concat(A);layoutCrate(true);$("crate").classList.remove("closed")};
+  const show=()=>{if(q!==sQ)return;crateItems=T.concat(A);layoutCrate(true);crateIdx=crateItems.length?1:0;layoutCrate();$("recs").querySelectorAll(".price").forEach(e=>e.remove());$("crate").classList.remove("closed")};
   const a=await pa;if(q!==sQ)return;
-  (a.artist||[]).slice(0,3).forEach(r=>A.push({zart:r.id_artiste,name:"🎤 "+r.artiste,img:""}));
+  (a.artist||[]).slice(0,3).forEach(r=>A.push({zart:r.id_artiste,name:"🎤 Artiste · "+r.artiste,img:r.id_artiste_deezer?"https://api.deezer.com/artist/"+r.id_artiste_deezer+"/image?size=big":""}));
   (a.playlist||[]).slice(0,8).forEach(p=>A.push({zpl:String(p.id_playlist),name:"💿 "+p.titre+" · "+p.artiste,img:(p.url_image||"").replace(/\/\d+x\d+bb\.(png|jpg)$/,"/400x400bb.jpg")}));
   if(A.length)show();
   const b=await pb;if(q!==sQ)return;
@@ -1144,7 +1144,7 @@ async function doSearch(q){
   T=t8.map((s,i)=>({local:true,songs:t8,startIdx:i,name:"🎵 "+s.title+" · "+s.artist,img:s.cover,plTitle:"Recherche"}));
   if(!A.length&&!T.length){toast(b.err?"La recherche ne répond pas, vérifie ta connexion et réessaie":"Rien trouvé pour « "+q+" »");return}
   toast((T.length+A.length)+" résultats · touche le bac");
-  const keep=crateIdx;show();if(A.length&&T.length){crateIdx=Math.min(crateItems.length,keep+T.length);layoutCrate()}
+  show();
 }
 async function zArtist(id){toast("Chargement…");try{const d=await Z("json/artist/"+id);curSec="search";
   crateItems=(d.list_albums||[]).map(p=>({zpl:String(p.id_playlist),name:"💿 "+(p.titre||p.title)+(p.year_release?" · "+p.year_release:""),img:p.img_big||""}));
