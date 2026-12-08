@@ -1557,5 +1557,46 @@ function add(){const S=document.getElementById("set");if(!S||S.querySelector("#l
  r.addEventListener("click",e=>{const b=e.target.closest("[data-lec]");if(!b)return;e.stopPropagation();const u=b.dataset.lec;if(u===here())return;location.href=u+location.search.replace(/([?&])code=[^&]*&?/,"$1")})}
 function free(){const g=document.getElementById("goLocal");if(!g||document.getElementById("goFree")||here().includes("free"))return;const a=document.createElement("button");a.id="goFree";a.className=g.className;a.style.cssText="display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.15;margin-top:10px;background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)";a.innerHTML='Écouter sans Spotify<small style="font-size:12px;font-weight:400;opacity:.6">reste dans le navigateur</small>';a.onclick=e=>{e.preventDefault();location.href=here()==="/cassette/"?"/cassette/free/":"/free/"};g.after(a)}
 new MutationObserver(()=>{add();free()}).observe(document.documentElement,{childList:true,subtree:true});document.addEventListener("DOMContentLoaded",add)})();</script>
+<style>
+#wsc{position:fixed;inset:0;z-index:0;pointer-events:none;background:#3a2414 center top/cover no-repeat;display:none}
+html.wsc #wsc{display:block}html.wsc #cbg{display:none!important}
+html.wsc #wsc::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(180deg,rgba(20,10,4,0),rgba(20,10,4,.55))}
+html.wsc body #title{color:#fff!important;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+html.wsc body #artist{color:rgba(255,255,255,.82)!important}
+html.wsc body #cur,html.wsc body #dur,html.wsc body #times,html.wsc body #device{color:rgba(255,255,255,.78)!important}
+html.wsc body #bar{background:rgba(255,255,255,.25)!important}
+html.wsc body #clock{color:#fff!important;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+html.wsc body .ic{background:rgba(255,248,238,.92)!important;box-shadow:0 6px 18px rgba(0,0,0,.25)!important}
+html.wsc .hpx{display:none}
+html.wsc #scene{overflow:visible;filter:drop-shadow(0 22px 22px rgba(30,12,2,.55)) drop-shadow(0 4px 6px rgba(0,0,0,.3))}
+#wvu{position:fixed;z-index:3;display:none;height:46px;border-radius:9px;background:linear-gradient(#2a1a10,#160d07);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 0 1.5px #8a5a2c,0 10px 22px rgba(0,0,0,.45);padding:7px 10px;pointer-events:none;font:700 9px -apple-system,Helvetica,sans-serif;color:#ffb24a}
+html.wsc.s3 #wvu{display:flex;gap:8px;align-items:center}
+#wvu .ch{display:flex;flex-direction:column;gap:5px;flex:1}#wvu .ln{display:flex;gap:2px;height:11px;align-items:center}
+#wvu .ln b{flex:1;height:100%;border-radius:1px;background:#4a2a12;transition:background .08s}
+#wvu .ln b.on{background:#ffa83a;box-shadow:0 0 5px #ff9a2a}#wvu .ln b.on.hot{background:#ff5a2a;box-shadow:0 0 6px #ff4a1a}
+#wvu .lb{display:flex;flex-direction:column;gap:5px;line-height:11px}#wvu .vu{font-size:12px;letter-spacing:1px;color:#ffb24a;text-shadow:0 0 6px #ff9a2a}
+</style>
+<script>/* Scènes walkman : Classique / Bureau cosy / Vu du dessus / Bois années 80 */
+(function(){const SC=[["classique","Classique"],["cosy","Bureau cosy"],["dessus","Vu du dessus"],["bois80","Bois années 80"]];
+const IMG={cosy:"/cassette/sc1.jpg",dessus:"/cassette/sc2.jpg",bois80:"/cassette/sc3.jpg"};
+const get=()=>{const v=localStorage.getItem("wsc");return SC.some(s=>s[0]===v)?v:"bois80"};
+const W=document.createElement("div");W.id="wsc";const VU=document.createElement("div");VU.id="wvu";
+const N=26;VU.innerHTML='<div class="lb"><span>L</span><span>R</span></div><div class="ch">'+[0,1].map(()=>'<div class="ln">'+Array.from({length:N},(_,i)=>`<b class="${i>=N-4?"hot0":""}"></b>`).join("")+"</div>").join("")+'</div><span class="vu">VU</span>';
+function tag(){const S=document.getElementById("scene");if(!S||S.dataset.wsc)return;S.dataset.wsc=1;
+ S.querySelectorAll("path").forEach(p=>{if((p.getAttribute("d")||"").startsWith("M300 18"))p.classList.add("hpx")});
+ S.querySelectorAll(".pad").forEach(p=>p.parentNode.classList.add("hpx"));
+ const d=document.getElementById("door");if(d&&!d.querySelector(".gl2")){S.querySelector("defs").insertAdjacentHTML("beforeend",'<linearGradient id="gl2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".22" stop-color="#fff" stop-opacity=".05"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".85" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient>');
+  d.insertAdjacentHTML("beforeend",'<g class="gl2"><rect x="34" y="74" width="282" height="188" rx="10" fill="url(#gl2)"/><path d="M60 74 L130 74 L70 262 L40 262 Z" fill="#fff" opacity=".07"/></g>')}}
+function apply(){const v=get(),h=document.documentElement;h.classList.toggle("wsc",v!=="classique");h.classList.remove("s1","s2","s3");if(v!=="classique"){h.classList.add(v==="cosy"?"s1":v==="dessus"?"s2":"s3");W.style.backgroundImage=`url(${IMG[v]})`}
+ document.querySelectorAll("#scRow [data-sc]").forEach(b=>b.classList.toggle("sel",b.dataset.sc===v));place()}
+function place(){const S=document.getElementById("scene");if(!S)return;const r=S.getBoundingClientRect();const k=r.width/400;VU.style.left=(r.left+18*k)+"px";VU.style.width=(314*k)+"px";VU.style.top=(r.top+300*k+14)+"px"}
+function row(){const S=document.getElementById("set");if(!S||S.querySelector("#scRow"))return;const f=[...S.querySelectorAll(".row")].find(x=>/Fond/.test((x.querySelector("b")||{}).textContent||""));if(!f)return;
+ const r=document.createElement("div");r.className="row";r.id="scRow";r.innerHTML='<b>Scène</b><div class="opts">'+SC.map(([v,l])=>`<button data-sc="${v}" class="${get()===v?"sel":""}">${l}</button>`).join("")+"</div>";f.parentNode.insertBefore(r,f);
+ r.addEventListener("click",e=>{const b=e.target.closest("[data-sc]");if(!b)return;e.stopPropagation();localStorage.setItem("wsc",b.dataset.sc);apply()})}
+let lv=[0,0];setInterval(()=>{if(!document.documentElement.classList.contains("s3"))return;place();const pl=typeof state!=="undefined"&&state.playing;
+ VU.querySelectorAll(".ln").forEach((ln,c)=>{const t=pl?.45+Math.random()*.5:0;lv[c]=lv[c]*.55+t*.45;const n=Math.round(lv[c]*N);ln.querySelectorAll("b").forEach((b,i)=>{b.classList.toggle("on",i<n);b.classList.toggle("hot",i>=N-4)})})},90);
+function init(){if(!document.body)return;if(!W.parentNode){const c=document.getElementById("cbg");c?c.after(W):document.body.prepend(W);document.body.appendChild(VU)}tag();row();apply()}
+new MutationObserver(()=>{tag();row()}).observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener("DOMContentLoaded",init);init();addEventListener("resize",place);setTimeout(init,500)})();</script>
 </body>
 </html>
