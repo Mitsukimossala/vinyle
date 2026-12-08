@@ -187,10 +187,10 @@ body.t-platine .ic{background:rgba(255,255,255,.55)!important;border-color:rgba(
 #head::after{content:"";position:absolute;left:58%;bottom:-40%;width:14%;height:55%;background:#c9a24a;border-radius:1px}
 
 #box{transform-origin:50% 100%;transition:transform .7s cubic-bezier(.6,-0.2,.3,1)}
-#crate.fx-b:not(.closed) #box{transform:translateZ(200px) translateY(38%) rotateX(-62deg)}
+#crate.fx-b:not(.closed) #box{transform:translateZ(200px) translateY(6%) rotateX(-16deg)}
 #crate.fx-b #recs{transition:transform .9s cubic-bezier(.2,1.3,.3,1) .12s,opacity .4s}
 #crate.fx-b.closed #recs{transform:translateY(40%) scale(.82);opacity:0}
-#crate.fx-b:not(.closed) #recs{transform:translateY(-8%) scale(1.08)}
+#crate.fx-b:not(.closed) #recs{transform:translateY(-3%) scale(1.02)}
 
 body.free #controls{opacity:.28;pointer-events:none}
 body.free #bar{pointer-events:none}
@@ -448,8 +448,8 @@ function layoutCrate(rebuild){
   }
   [...R.children].forEach(e=>{const k=e._i-crateIdx;let t,f="",z,vis=1;
     if(k<0){t=`translate3d(0,${8+(-k)*1.5}%,${50+(-k)*8}px) rotateX(${-58-Math.min(-k,4)*4}deg)`;f="brightness(.55)";z=100+k;if(k<-6)vis=0}
-    else if(k===0){t="translate3d(0,-18%,60px) rotateX(-12deg)";z=100;if(e._it&&e._it.name)$("nav").textContent="🎵 "+e._it.name+"  ·  ↕ fouille · touche pour sortir"}
-    else{t=`translate3d(0,${-k*7}%,${-k*16}px) rotateX(${6+Math.min(k,3)*2}deg)`;f=`brightness(${Math.max(.3,.85-k*.07)})`;z=100-k;if(k>9)vis=0}
+    else if(k===0){t="translate3d(0,-14%,60px) rotateX(-6deg)";z=100;if(e._it&&e._it.name)$("nav").textContent="🎵 "+e._it.name+"  ·  ↕ fouille · touche pour sortir"}
+    else{t=`translate3d(0,${-k*7}%,${-k*16}px) rotateX(${3+Math.min(k,3)}deg)`;f=`brightness(${Math.max(.3,.85-k*.07)})`;z=100-k;if(k>9)vis=0}
     e.style.transform=t;e.style.filter=f;e.style.zIndex=z;e.style.opacity=vis;e.classList.toggle("front",k===0)});
 }
 function crateStep(d){const n=crateItems.length;if(!n)return;crateIdx=Math.max(1,Math.min(n,crateIdx+d));layoutCrate()}
