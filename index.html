@@ -777,6 +777,10 @@ function mediaSession(){if(!("mediaSession"in navigator))return;const s=locTrack
   M.setActionHandler("play",()=>a.play());M.setActionHandler("pause",()=>a.pause());
   M.setActionHandler("previoustrack",()=>{if(a.currentTime>3)a.currentTime=0;else locLoad(LOC.i-1)});M.setActionHandler("nexttrack",()=>locLoad(LOC.i+1));
   try{M.setActionHandler("seekto",e=>{a.currentTime=e.seekTime})}catch(e){}}
+async function editSong(x){const t=prompt("Titre du son",x.title);if(t===null)return;const a=prompt("Nom de l'artiste",x.artist);if(a===null)return;
+  x.title=t.trim()||x.title;x.artist=a.trim()||x.artist;await DB.put(x);
+  if(LOC.on){const cur=locTrack();LOC.list=LOC.list.map(y=>y.id===x.id?x:y);if(cur&&cur.id===x.id){state.id=null;locRender();mediaSession()}}
+  if(typeof curSec!=="undefined"&&curSec==="mine"&&$("crate").classList.contains("show"))loadCrate("mine");toast("Modifié ✏️");showMine()}
 function pickCover(x){const inp=document.createElement("input");inp.type="file";inp.accept="image/*";
   inp.onchange=async()=>{const f=inp.files[0];if(!f)return;const im=new Image();const u=URL.createObjectURL(f);im.src=u;await im.decode().catch(()=>{});
     const c=document.createElement("canvas");const S=800,m=Math.min(im.naturalWidth,im.naturalHeight)||1;c.width=c.height=S;c.getContext("2d").drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,S,S);URL.revokeObjectURL(u);
@@ -786,7 +790,7 @@ function pickCover(x){const inp=document.createElement("input");inp.type="file";
 async function showMine(){const box=$("mineList");if(!box)return;const s=await DB.all();s.sort((a,b)=>b.added-a.added);
   $("mineCount").textContent=s.length?s.length+" son(s), gardés uniquement sur ce téléphone":"Aucun son pour l'instant. Ils restent uniquement sur ce téléphone.";
   box.innerHTML="";s.forEach(x=>{const r=document.createElement("div");r.className="mine";r.innerHTML='<img alt=""><div><b></b><i></i></div><button aria-label="Supprimer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>';
-    r.querySelector("img").src=burl(x.cover,"c"+x.id+(x.cv||""));r.querySelector("img").title="Changer la pochette";r.querySelector("img").onclick=()=>pickCover(x);if(x.noCover){const t=document.createElement("span");t.className="nocv";t.textContent="+ photo";t.onclick=()=>pickCover(x);r.querySelector("div").appendChild(t)}r.querySelector("b").textContent=x.title;r.querySelector("i").textContent=x.artist+" · "+x.album;
+    r.querySelector("img").src=burl(x.cover,"c"+x.id+(x.cv||""));r.querySelector("img").title="Changer la pochette";{const tx=r.querySelector("div");tx.style.cursor="pointer";tx.onclick=e=>{if(e.target.classList.contains("nocv"))return;editSong(x)}};r.querySelector("img").onclick=()=>pickCover(x);if(x.noCover){const t=document.createElement("span");t.className="nocv";t.textContent="+ photo";t.onclick=()=>pickCover(x);r.querySelector("div").appendChild(t)}r.querySelector("b").textContent=x.title;r.querySelector("i").textContent=x.artist+" · ✏️ modifier";
     r.querySelector("button").onclick=async()=>{if(!confirm("Supprimer « "+x.title+" » ?"))return;if(LOC.on&&locTrack()&&locTrack().id===x.id){locStop()}await DB.del(x.id);showMine()};box.appendChild(r)})}
 
 /* ---------- demo mode (?demo) ---------- */
