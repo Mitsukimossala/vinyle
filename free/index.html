@@ -242,8 +242,9 @@ body.t-platine .ic{background:rgba(255,255,255,.55)!important;border-color:rgba(
 @media (orientation:landscape){#dividers{justify-content:center!important}}
 .mine img{cursor:pointer;outline:1px solid rgba(255,255,255,.25)}.nocv{display:inline-block;margin-top:3px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;background:#1ed760;color:#000;cursor:pointer}
 #ytw{position:fixed;left:0;bottom:0;width:200px;height:113px;opacity:.01;pointer-events:none;z-index:1;transition:opacity .25s}
-#ytw.show{opacity:1;pointer-events:auto;z-index:60;left:50%;bottom:calc(env(safe-area-inset-bottom) + 72px);transform:translateX(-50%);width:min(88vw,420px);height:calc(min(88vw,420px)*.5625);border-radius:14px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.65)}
+#ytw.show{opacity:1;pointer-events:auto;z-index:60;left:50%;top:46%;bottom:auto;transform:translate(-50%,-50%);width:min(88vw,420px);height:calc(min(88vw,420px)*.5625);border-radius:14px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.65)}
 #ytw iframe{width:100%;height:100%;border:0}
+#crate.show~#ytw,#overlay.show~#ytw{opacity:.01!important;pointer-events:none!important;z-index:1!important}
 </style>
 <link rel="apple-touch-icon" id="ati" href="apple-touch-icon.png"><link rel="icon" id="fav" href="icon-192.png"><script>(function(){var n=localStorage.getItem("icon");if(n&&n!=="2"){document.getElementById("ati").href="ic"+n+".png";document.getElementById("fav").href="ic"+n+".png"}})()</script><link rel="manifest" href="free/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Vinyle">
 </head>
@@ -969,8 +970,8 @@ function ytState(e){const st=e.data;
   else if(st===0){YTA.paused=true;YTA.dispatchEvent(new Event("ended"))}}
 function ytErr(e){window._ytE=(window._ytE||[]).concat(e&&e.data);toast("Ce son ne peut pas être lu ici, je passe au suivant");setTimeout(()=>{if(LOC.on&&LOC.list.length>1)locLoad(LOC.i+1)},1200)}
 Object.defineProperty(YTA,"src",{get(){return ytKey||""},set(_){const s=locTrack();ytKey=s&&s.yt;ytFresh=true;YTA.paused=true;if(ytP&&ytKey)try{ytP.cueVideoById(ytKey)}catch(e){}}});
-Object.defineProperty(YTA,"currentTime",{get(){try{return ytP?ytP.getCurrentTime()||0:0}catch(e){return 0}},set(v){if(ytP){ytP.seekTo(v,true);setTimeout(()=>YTA.dispatchEvent(new Event("seeked")),150)}}});
-Object.defineProperty(YTA,"duration",{get(){try{const d=ytP&&ytP.getDuration();return d||NaN}catch(e){return NaN}}});
+Object.defineProperty(YTA,"currentTime",{get(){try{return ytP&&!ytFresh?ytP.getCurrentTime()||0:0}catch(e){return 0}},set(v){if(ytP){ytP.seekTo(v,true);setTimeout(()=>YTA.dispatchEvent(new Event("seeked")),150)}}});
+Object.defineProperty(YTA,"duration",{get(){try{if(!ytP||ytFresh)return NaN;const v=ytP.getVideoData&&ytP.getVideoData();if(v&&v.video_id&&v.video_id!==ytKey)return NaN;return ytP.getDuration()||NaN}catch(e){return NaN}}});
 YTA.play=function(){if(!ytP){ytLoadApi().then(()=>YTA.play());return Promise.resolve()}
   try{if(ytFresh){ytP.loadVideoById(ytKey);ytFresh=false}else ytP.playVideo()}catch(e){}
   clearTimeout(ytChk);ytChk=setTimeout(()=>{if(YTA.paused&&LOC.on&&locTrack()&&locTrack().yt){$("ytw").classList.add("show");toast("iPhone bloque le son : touche ▶︎ sur la vidéo une fois")}},3500);
