@@ -1441,6 +1441,13 @@ let lastId=null,a1=0,a2=0,lt=performance.now();
 .sp{transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
 #shV{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:45;display:none;background:rgba(10,6,4,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 #shV.show{display:block}
+#shV{background:rgba(10,6,4,0);-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0);transition:background .45s,backdrop-filter .45s,-webkit-backdrop-filter .45s}
+#shV.on{background:radial-gradient(ellipse 70% 42% at 50% 38%,rgba(255,196,120,.22),rgba(10,6,4,.72) 70%);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#shVW{position:absolute;left:50%;top:40%;width:320px;height:199px;margin:-100px 0 0 -160px;perspective:900px;transform-style:preserve-3d;transform:rotateZ(-3deg);filter:drop-shadow(0 26px 30px rgba(0,0,0,.6))}
+#shVW #shVC{position:static;margin:0;transform:none;filter:none}
+#shVW.idle{animation:shFl 4.5s ease-in-out infinite}@keyframes shFl{0%,100%{transform:rotateZ(-3deg) translateY(0) rotateY(0)}50%{transform:rotateZ(-2deg) translateY(-6px) rotateY(5deg)}}
+#shVB{opacity:0;transform:translateY(14px);transition:opacity .35s .55s,transform .35s .55s}#shV.on #shVB{opacity:1;transform:none}
+.shGhost{backface-visibility:hidden}
 #shVC{position:absolute;left:50%;top:40%;width:320px;margin-left:-160px;transform:translateY(-50%) rotate(-3deg);filter:drop-shadow(0 24px 26px rgba(0,0,0,.6))}
 @keyframes shpull{from{transform:translateY(40%) rotate(0) scale(.3);opacity:0}}
 #shVB{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 30px);display:flex;flex-direction:column;align-items:center;gap:12px}
@@ -1474,11 +1481,24 @@ window.layoutCrate=function(){C.classList.remove("closed");C.classList.toggle("p
 window.crateStep=window.crateGo=()=>{};
 let vIt=null,vSp=null;
 const V=document.createElement("div");V.id="shV";document.body.appendChild(V);
-$("shIn").addEventListener("click",e=>{const s=e.target.closest(".sp");if(!s)return;const it=crateItems[+s.dataset.i];if(!it)return;try{flipFx()}catch(_){}vIt=it;vSp=s;s.style.transform="translateY(-120%)";s.style.opacity="0";
-  setTimeout(()=>{V.innerHTML=K.outerHTML.replace('<div id="cpkC"','<div id="shVW"').replace(/<svg[^>]*>/,'<svg id="shVC" viewBox="0 0 364 226" width="320" height="199" style="display:block;width:320px;height:199px">').replace(/id="cpk([DTI])"/g,'id="shV$1"')+'<div id="shVB"><button id="shGo">▶︎ Mettre dans le walkman</button><button id="shBack">↩︎ La reposer</button></div>';
-    
-    const vv=window.visualViewport;V.style.top=(vv?vv.offsetTop:0)+"px";V.style.left=(vv?vv.offsetLeft:0)+"px";V.style.width=(vv?vv.width:innerWidth)+"px";V.style.height=(vv?vv.height:innerHeight)+"px";V.classList.add("show");themed($("shVC"),"v_",it,(it.name||"Mixtape")+(it.ar?" – "+it.ar:""));$("shGo").onclick=()=>{V.classList.remove("show");if(vSp){vSp.style.transform="";vSp.style.opacity=""}casPick(vIt)};
-    $("shBack").onclick=()=>{V.classList.remove("show");try{flipFx()}catch(_){}if(vSp){vSp.style.transform="";vSp.style.opacity=""}}},230)});
+let AC=null;function clac(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const n=AC.createBuffer(1,AC.sampleRate*.05,AC.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,6);const s=AC.createBufferSource();s.buffer=n;const f=AC.createBiquadFilter();f.type="bandpass";f.frequency.value=2400;f.Q.value=1.4;const g=AC.createGain();g.gain.value=.5;s.connect(f).connect(g).connect(AC.destination);s.start()}catch(_){}}
+let busy=false,ghost=null;
+function vvBox(){const vv=window.visualViewport;V.style.top=(vv?vv.offsetTop:0)+"px";V.style.left=(vv?vv.offsetLeft:0)+"px";V.style.width=(vv?vv.width:innerWidth)+"px";V.style.height=(vv?vv.height:innerHeight)+"px"}
+function closeV(back){const s=vSp,W=$("shVW"),B=$("shVB");const done=()=>{V.classList.remove("show","on");if(ghost){ghost.remove();ghost=null}shRestore();busy=false};
+  if(!back||!s||!W||!W.animate){done();return}busy=true;const r=s.getBoundingClientRect(),w=W.getBoundingClientRect(),dx=r.left+r.width/2-(w.left+w.width/2),dy=r.top+r.height/2-(w.top+w.height/2);
+  B&&(B.style.opacity=0);V.classList.remove("on");
+  W.animate([{transform:"translate(0,0) rotateY(0) rotateZ(-3deg) scale(1)"},{transform:`translate(${dx}px,${dy-90}px) rotateY(90deg) rotateZ(0) scale(.45)`}],{duration:380,easing:"cubic-bezier(.5,0,.8,.4)",fill:"forwards"});setTimeout(()=>{
+   W.style.visibility="hidden";if(ghost){ghost.style.display="";const g=ghost.animate([{transform:"translateY(-90px) rotateY(-90deg)"},{transform:"translateY(-90px) rotateY(0)"},{transform:"translateY(0) rotateY(0)"}],{duration:420,easing:"cubic-bezier(.3,.8,.3,1)",fill:"forwards"});setTimeout(()=>{clac();try{flipFx()}catch(_){}done()},430)}else done()},390)}
+$("shIn").addEventListener("click",e=>{const s=e.target.closest(".sp");if(!s||busy||V.classList.contains("show"))return;const it=crateItems[+s.dataset.i];if(!it)return;busy=true;try{flipFx()}catch(_){}vIt=it;vSp=s;
+  const r=s.getBoundingClientRect();ghost=s.cloneNode(true);ghost.className="sp shGhost";Object.assign(ghost.style,{position:"fixed",left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px",margin:0,zIndex:46,transition:"none",transformOrigin:"50% 50%"});document.body.appendChild(ghost);s.style.opacity="0";
+  V.innerHTML='<div id="shVW"><svg id="shVC" viewBox="0 0 364 226" width="320" height="199" style="display:block;width:320px;height:199px"></svg></div><div id="shVB"><button id="shGo">▶︎ Mettre dans le walkman</button><button id="shBack">↩︎ La reposer</button></div>';
+  vvBox();themed($("shVC"),"v_",it,"");const W=$("shVW");W.style.visibility="hidden";V.classList.add("show");setTimeout(()=>V.classList.add("on"),20);
+  const pull=ghost.animate([{transform:"translateY(0)"},{transform:"translateY(-18px)",offset:.35},{transform:"translateY(-90px)"}],{duration:300,easing:"cubic-bezier(.4,0,.2,1)",fill:"forwards"});
+  setTimeout(()=>{const w=W.getBoundingClientRect(),gr=ghost.getBoundingClientRect(),dx=gr.left+gr.width/2-(w.left+w.width/2),dy=gr.top+gr.height/2-(w.top+w.height/2);
+   ghost.animate([{transform:"translateY(-90px) rotateY(0)"},{transform:"translateY(-90px) rotateY(90deg)"}],{duration:170,easing:"ease-in",fill:"forwards"});setTimeout(()=>{ghost.style.display="none";W.style.visibility="";clac();
+    W.animate([{transform:`translate(${dx}px,${dy}px) rotateY(-90deg) rotateZ(0) scale(.45)`,filter:"drop-shadow(0 4px 4px rgba(0,0,0,.4))"},{transform:"translate(0,0) rotateY(12deg) rotateZ(-4deg) scale(1.04)",offset:.75},{transform:"translate(0,0) rotateY(0) rotateZ(-3deg) scale(1)",filter:"drop-shadow(0 26px 30px rgba(0,0,0,.6))"}],{duration:520,easing:"cubic-bezier(.2,.8,.2,1)"});setTimeout(()=>{W.classList.add("idle");busy=false},540)},180)},310);
+  $("shGo").onclick=()=>{if(busy)return;V.classList.remove("show","on");if(ghost){ghost.remove();ghost=null}shRestore();casPick(vIt)};
+  $("shBack").onclick=()=>{if(busy)return;$("shVW").classList.remove("idle");closeV(true)}});
 window.shRestore=()=>{document.querySelectorAll('#shIn .sp').forEach(s=>{s.style.transform='';s.style.opacity=''})};setInterval(()=>{if(!V.classList.contains('show'))shRestore()},700);
 let lastUp=null;const lift=(x,y)=>{const el=document.elementFromPoint(x,y),s=el&&el.closest&&el.closest(".sp");if(s&&s!==lastUp){lastUp=s;s.classList.add("up");try{flipFx()}catch(_){}setTimeout(()=>s.classList.remove("up"),260)}};
 $("shIn").addEventListener("pointermove",e=>{if(e.pointerType==="mouse"&&!e.buttons)return;lift(e.clientX,e.clientY)});
