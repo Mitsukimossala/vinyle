@@ -185,8 +185,14 @@ body.t-platine .ic{background:rgba(255,255,255,.55)!important;border-color:rgba(
 #cw{position:absolute;left:50%;top:-11%;width:300%;height:9%;transform:translateX(-50%);border-radius:4px;background:linear-gradient(90deg,#4b4f57,#c9cdd3 30%,#eef0f2 45%,#8a8f97 75%,#3c3f46)}
 #head{left:-110%!important;bottom:-8%!important;width:320%!important;height:9%!important;border-radius:2px 2px 4px 4px!important;transform:rotate(-24deg)!important;background:linear-gradient(180deg,#2c2e34,#111214)!important;box-shadow:0 3px 6px rgba(0,0,0,.5)}
 #head::after{content:"";position:absolute;left:58%;bottom:-40%;width:14%;height:55%;background:#c9a24a;border-radius:1px}
+
+#box{transform-origin:50% 100%;transition:transform .7s cubic-bezier(.6,-0.2,.3,1)}
+#crate.fx-b:not(.closed) #box{transform:translateZ(200px) translateY(38%) rotateX(-62deg)}
+#crate.fx-b #recs{transition:transform .9s cubic-bezier(.2,1.3,.3,1) .12s,opacity .4s}
+#crate.fx-b.closed #recs{transform:translateY(40%) scale(.82);opacity:0}
+#crate.fx-b:not(.closed) #recs{transform:translateY(-8%) scale(1.08)}
 </style>
-<link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Vinyle">
+<link rel="apple-touch-icon" id="ati" href="apple-touch-icon.png"><link rel="icon" id="fav" href="icon-192.png"><script>(function(){var n=localStorage.getItem("icon");if(n&&n!=="2"){document.getElementById("ati").href="ic"+n+".png";document.getElementById("fav").href="ic"+n+".png"}})()</script><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Vinyle">
 </head>
 <body>
 <div id="bg"></div><div id="bg2"></div>
@@ -211,7 +217,7 @@ body.t-platine .ic{background:rgba(255,255,255,.55)!important;border-color:rgba(
 </div>
 
 <button id="crateBtn" class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/></svg><span>Bac à vinyles</span></button><button id="searchBtn" class="ic" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg></button><button id="shareBtn" class="ic" aria-label="Partager en story"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M8 11H6.5a1.5 1.5 0 0 0-1.5 1.5v6A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H16"/></svg></button>
-<div id="crate"><input id="search" type="search" placeholder="Rechercher sur Spotify" autocomplete="off" autocorrect="off" spellcheck="false"><div id="crateTop"><button id="crateX" class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<div id="crate" class="fx-b"><input id="search" type="search" placeholder="Rechercher sur Spotify" autocomplete="off" autocorrect="off" spellcheck="false"><div id="crateTop"><button id="crateX" class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <div id="dividers"><button data-s="playlists" class="sel">Playlists</button><button data-s="albums">Albums</button><button data-s="recent">Récents</button><button data-s="liked">Likés</button></div>
 <div id="stage"><div id="recs"></div><div id="box"></div><div id="lid">VINYLES</div><div id="tapOpen">Touche le bac pour l'ouvrir</div></div><div id="nav">↕ glisse de haut en bas pour fouiller · touche la pochette pour la sortir</div></div>
 <div id="pick"><button id="pickClose" class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="target">Glisse le vinyle ici</div><div id="pickDisc"><canvas width="500" height="500"></canvas><div class="lbl"></div></div><div id="pickSleeve"></div></div>
@@ -303,10 +309,13 @@ function showSettings(){
   <div class="row"><b>Vinyle</b>${opt("vinyl",[["cover","Couleur du son"],["dark","Couleur sombre"],["black","Noir"],["marble","Marbré"],["clear","Transparent"],["color","Couleur"]])}</div>
   <div class="row"><b>Fond</b>${opt("bg",[["cover","Pochette floue"],["gradient","Dégradé"],["plain","Uni"]])}</div>
   <div class="row"><b>Horloge</b>${opt("clock",[["1","Afficher"],["0","Cacher"]])}</div>
+  <div class="row"><b>Icône</b><div id="icPick" style="display:flex;gap:8px;flex-wrap:wrap">${[1,2,3,4,5,6].map(n=>`<img src="ic${n}.png" data-n="${n}" style="width:44px;height:44px;border-radius:10px;cursor:pointer;outline:${(LS.getItem("icon")||"2")==n?"2.5px solid #fff":"0"};outline-offset:2px">`).join("")}</div></div>
+  <p style="font-size:11px;opacity:.6;margin:4px 0 10px">Pour changer l'icône : supprime l'ancienne de l'écran d'accueil, puis Partager &gt; Sur l'écran d'accueil</p>
   <button id="ok">OK</button><button class="ghost" id="out" style="margin-top:10px">Se déconnecter de Spotify</button><div id="adv" style="margin-top:14px;font-size:11px;opacity:.35;text-align:center;text-decoration:underline">Avancé : Client ID</div></div>`;
   $("overlay").classList.add("show");
   $("card").querySelectorAll(".opts button").forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;cfg[k]=v;
     if(k==="theme")Object.assign(cfg,THEMES[v]);applyCfg();showSettings()});
+  $("icPick").querySelectorAll("img").forEach(im=>im.onclick=()=>{const n=im.dataset.n;LS.setItem("icon",n);const h=n==="2"?"apple-touch-icon.png":"ic"+n+".png";$("ati").href=h;$("fav").href=n==="2"?"icon-192.png":h;showSettings()});
   $("ok").onclick=()=>$("overlay").classList.remove("show");
   $("adv").onclick=showSetup;$("out").onclick=()=>{["at","rt","exp"].forEach(k=>LS.removeItem(k));showLogin()};
 }
