@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8"><base href="/">
+<meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><base href="/">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -288,7 +288,7 @@ let state={playing:false,progress:0,duration:0,ts:0,id:null};
 
 
 /* ---------- settings ---------- */
-const DEF={theme:"marbre",vinyl:"cover",bg:"cover",clock:"1",lab:"awesome",wm:"bleu",cbg:"clair",mag:"dessin"};
+const DEF={theme:"marbre",vinyl:"cover",bg:"cover",clock:"1",lab:"auto",wm:"bleu",cbg:"clair",mag:"dessin"};
 const THEMES={platine:{vinyl:"black",bg:"plain"},marbre:{vinyl:"cover",bg:"cover"},verre:{vinyl:"clear",bg:"cover"}};
 const cfg=Object.assign({},DEF,JSON.parse(LS.getItem("cfg")||"{}"));
 function applyCfg(){
@@ -356,7 +356,7 @@ function coverColors(url){
 function showSettings(){
   const opt=(k,list)=>`<div class="opts">${list.map(([v,l])=>`<button data-k="${k}" data-v="${v}" class="${cfg[k]===v?"sel":""}">${l}</button>`).join("")}</div>`;
   $("card").innerHTML=`<div id="set"><button id="setX">OK ✓</button><h1>Réglages</h1>
-  <div class="row"><b>Cassette</b>${opt("lab",[["awesome","Awesome Mix"],["sel","SEL vintage"],["tdk","TDK"]])}</div>
+  <div class="row"><b>Cassette</b>${opt("lab",[["auto","Thème auto (selon la musique)"],["awesome","Awesome Mix"],["sel","SEL vintage"],["tdk","TDK"]])}</div>
   <div class="row"><b>Walkman</b>${opt("wm",[["bleu","Bleu & orange"],["creme","Crème"],["noir","Noir"],["rouge","Rouge"],["orange","Orange"],["clair","Transparent"]])}</div>
   <div class="row"><b>Fond</b>${opt("cbg",[["clair","Uni clair"],["bureau","Bureau rétro"],["chambre","Chambre 80s"],["degrade","Dégradé pochette"]])}</div><div class="row"><b>Magasin</b>${opt("mag",[["dessin","Dessin"],["photo","Photo"]])}</div>
   <div class="row"><b>Horloge</b>${opt("clock",[["1","Afficher"],["0","Cacher"]])}</div>
@@ -1096,8 +1096,9 @@ const reel=(id,cx,cy,r,hub="#f6f4ef",hole="#111")=>`<g id="${id}"><circle cx="${
 const screw=(x,y)=>`<circle cx="${x}" cy="${y}" r="4.2" fill="#9a9690" stroke="#55524d" stroke-width=".8"/><line x1="${x-2.7}" y1="${y}" x2="${x+2.7}" y2="${y}" stroke="#3d3a36" stroke-width="1.3" transform="rotate(35 ${x} ${y})"/><line x1="${x-2.7}" y1="${y}" x2="${x+2.7}" y2="${y}" stroke="#3d3a36" stroke-width="1.3" transform="rotate(125 ${x} ${y})"/>`;
 const today=()=>{const d=new Date();return d.getDate()+"."+(d.getMonth()+1)+"."+String(d.getFullYear()).slice(2)};
 /* cassette in its own coords 364x226 */
+const STK=`<defs><filter id="wrF"><feTurbulence baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .2  0 0 0 -2.2 1.25"/><feComposite in2="SourceGraphic" operator="in"/></filter><clipPath id="cC"><rect x="297" y="19" width="40" height="40"/></clipPath></defs><g transform="rotate(6 318 38)"><rect x="294" y="16" width="46" height="46" fill="#fff"/><image id="labImg" href="" x="297" y="19" width="40" height="40" preserveAspectRatio="xMidYMid slice" clip-path="url(#cC)"/></g>`;
 function cassette(style){
- const shell={awesome:"#151517",sel:"#1d2030",tdk:"#141414"}[style];
+ const shell={awesome:"#151517",sel:"#1d2030",tdk:"#141414",rap:"#151517",pop:"rgba(246,170,200,.6)",rock:"#3a3a3c",chill:"#efe6d4"}[style];
  const win=`<rect x="98" y="84" width="168" height="54" rx="27" fill="${style==="tdk"?"#0b0b0b":"#141416"}"/>
  <clipPath id="wC"><rect x="106" y="90" width="152" height="42" rx="21"/></clipPath>
  <rect x="106" y="90" width="152" height="42" rx="21" fill="#0d0b0a"/>
@@ -1126,6 +1127,24 @@ function cassette(style){
   <text x="290" y="104" font-family="-apple-system,Helvetica,sans-serif" font-weight="700" font-size="8" fill="#222">60 MIN</text><text x="284" y="114" font-family="-apple-system,Helvetica,sans-serif" font-weight="700" font-size="8" fill="#222">PER SIDE</text>
   ${hand(60,32,28,"#2f4a9e","'Reenie Beanie',cursive",-1.5,"labD")}
   ${hand(30,60,30,"#2f4a9e","'Reenie Beanie',cursive",-2,"labT")}`;
+ }else if(style==="rap"){
+  lab=`<rect x="12" y="10" width="340" height="170" rx="6" fill="#ecebe6"/><rect x="12" y="150" width="340" height="12" fill="var(--s1)"/>
+  <text x="300" y="174" text-anchor="end" font-family="'Rubik Mono One',sans-serif" font-size="11" fill="#999">C90</text>
+  ${hand(30,34,22,"#3a3a3c","'Reenie Beanie',cursive",-2,"labD")}${hand(30,68,24,"#111","'Permanent Marker',cursive",-2.5,"labT")}${STK}`;
+ }else if(style==="pop"){
+  lab=`<rect x="12" y="10" width="340" height="170" rx="6" fill="#fff4f7"/>${[1,2,3].map(k=>`<rect x="12" y="${126+(k-1)*12}" width="340" height="7" rx="3" fill="var(--s${k})" opacity=".85"/>`).join("")}
+  <text x="322" y="172" font-size="16">💗</text>
+  ${hand(30,34,22,"#7a4a64","'Reenie Beanie',cursive",-2,"labD")}${hand(30,68,32,"#8a2f5c","'Reenie Beanie',cursive",-2.5,"labT")}${STK}`;
+ }else if(style==="rock"){
+  lab=`<rect x="12" y="10" width="340" height="170" rx="6" fill="#e7dcc3"/><rect x="12" y="122" width="340" height="40" fill="var(--s1)"/>
+  <text x="28" y="150" font-family="'Rubik Mono One',sans-serif" font-size="18" fill="#fff">SEL</text><text x="98" y="149" font-family="'Rubik Mono One',sans-serif" font-size="10" fill="var(--s3)">LOW NOISE · C60</text>
+  <rect x="12" y="10" width="340" height="170" rx="6" fill="#000" filter="url(#wrF)" opacity=".5"/>
+  <rect x="20" y="168" width="60" height="14" fill="#f3e9c8" opacity=".85" transform="rotate(-10 50 175)"/>
+  ${hand(30,34,22,"#3a3a3c","'Reenie Beanie',cursive",-2,"labD")}${hand(30,68,20,"#1e2b4a","'Permanent Marker',cursive",-2.5,"labT")}${STK}`;
+ }else if(style==="chill"){
+  lab=`<rect x="12" y="10" width="340" height="170" rx="6" fill="#f7f1e3"/><rect x="12" y="10" width="20" height="170" fill="var(--s1)"/><rect x="332" y="10" width="20" height="170" fill="var(--s3)"/>
+  <text x="296" y="168" text-anchor="end" font-family="'Rubik Mono One',sans-serif" font-size="13" fill="#5b7f98">TDK D60</text>
+  ${hand(44,34,22,"#3a3a3c","'Reenie Beanie',cursive",-2,"labD")}${hand(44,68,32,"#3a4a5c","'Reenie Beanie',cursive",-2.5,"labT")}${STK}`;
  }else{
   lab=`<rect x="12" y="10" width="340" height="48" rx="3" fill="#f4f3f1"/>
   <rect x="20" y="17" width="22" height="22" fill="#7a3d7e"/><text x="31" y="34" text-anchor="middle" font-family="-apple-system,Helvetica,sans-serif" font-weight="800" font-size="16" fill="#fff">A</text>
@@ -1217,19 +1236,25 @@ press("kPlay",()=>{if(!state.playing)$("play").click()});press("kPause",()=>{if(
 let ej=false;press("kEj",()=>{ej=true;ejectAnim(()=>{$("crateBtn").click();setTimeout(()=>{if(ej){ej=false;insertAnim()}},5000)})});
 function fit(el,max,w){if(!el)return;el.setAttribute("font-size",max);try{let s=max;while(el.getComputedTextLength()>w&&s>10){s--;el.setAttribute("font-size",s)}}catch(e){}}
 function sync(){const t=$("title").textContent,a=$("artist").textContent,st=curStyle;const L=$("labT");if(!L)return;
- L.textContent=a&&t!=="Rien en lecture"?t+" – "+a:t;fit(L,st==="sel"?42:(st==="tdk"?32:24),st==="awesome"?262:(st==="tdk"?280:310));
+ L.textContent=a&&t!=="Rien en lecture"?t+" – "+a:t;fit(L,({sel:42,tdk:32,rap:24,pop:32,rock:20,chill:32})[st]||24,({awesome:262,tdk:280,sel:310,chill:240})[st]||255);
  $("labD").textContent=today();
  const im=$("labImg");if(im){const m=/url\("?(.*?)"?\)$/.exec($("label").style.backgroundImage||"");im.setAttribute("href",m?m[1]:"")}}
 function cols(){const cs=getComputedStyle(document.body);let c1=cs.getPropertyValue("--c1").trim(),c2=cs.getPropertyValue("--c2").trim();
  const grey=c=>{const m=/(\d+)\D+(\d+)\D+(\d+)/.exec(c);if(!m)return true;const v=[+m[1],+m[2],+m[3]];return Math.max(...v)-Math.min(...v)<40};
  const b=document.body.style;if(grey(c1)){b.setProperty("--s1","#e8432e");b.setProperty("--s2","#f2702a");b.setProperty("--s3","#f6b333")}else{b.setProperty("--s1",c1);b.setProperty("--s2","#f2702a");b.setProperty("--s3",grey(c2)?"#f6b333":c2)}}
-let curStyle=null;
-function look(){const c=(typeof cfg!=="undefined"?cfg:{});const st=["awesome","sel","tdk"].includes(c.lab)?c.lab:"awesome";const w=WM[c.wm]||WM.bleu;
+let curStyle=null,autoSt="awesome",lastArt=null;
+const GEN=g=>{g=(g||[]).join(" ").toLowerCase();if(/rap|hip hop|trap|drill|grime/.test(g))return"rap";if(/rock|metal|punk|grunge/.test(g))return"rock";if(/chill|lo-fi|lofi|ambient|jazz|soul|r&b|electro|house|indie/.test(g))return"chill";if(/pop|k-pop|dance/.test(g))return"pop";return"awesome"};
+async function detect(){const a=($("artist").textContent||"").split(/,|&| feat/i)[0].trim();if(!a||a===lastArt||$("title").textContent==="Rien en lecture")return;lastArt=a;
+ const K="gen:"+a.toLowerCase();let st=localStorage.getItem(K);
+ if(!st){if(/mino/i.test(a))st="rap";else{try{if(typeof api==="function"&&(localStorage.getItem("at")||localStorage.getItem("rt"))){const d=await api("/search?type=artist&limit=1&q="+encodeURIComponent(a));const ar=d&&d.artists&&d.artists.items[0];st=GEN(ar&&ar.genres)}}catch(e){}}
+  if(st&&st!=="awesome")localStorage.setItem(K,st)}
+ autoSt=st||"awesome";try{look()}catch(e){}}
+function look(){const c=(typeof cfg!=="undefined"?cfg:{});const st=c.lab==="auto"?autoSt:(["awesome","sel","tdk"].includes(c.lab)?c.lab:"awesome");const w=WM[c.wm]||WM.bleu;
  ["clair","bureau","chambre","degrade"].forEach(k=>document.body.classList.toggle("cb-"+k,(c.cbg||"clair")===k));const b=document.body.style;b.setProperty("--wb1",w[0]);b.setProperty("--wb2",w[1]);b.setProperty("--wacc",w[2]);b.setProperty("--wt",w[3]);
  if(st!==curStyle){curStyle=st;$("casG").innerHTML=cassette(st);sync()}}
 window.__cas.look=look;
 if(typeof drawVinyl==="function"){const o=drawVinyl;drawVinyl=function(){try{look()}catch(e){}try{return o.apply(this,arguments)}catch(e){}}}
-["title","artist"].forEach(i=>new MutationObserver(sync).observe($(i),{childList:true,characterData:true,subtree:true}));
+["title","artist"].forEach(i=>new MutationObserver(()=>{sync();detect()}).observe($(i),{childList:true,characterData:true,subtree:true}));
 new MutationObserver(sync).observe($("label"),{attributes:true});
 new MutationObserver(cols).observe(document.body,{attributes:true,attributeFilter:["style"]});
 if(document.fonts)document.fonts.ready.then(sync);
@@ -1242,7 +1267,7 @@ let lastId=null,a1=0,a2=0,lt=performance.now();
  if(s.playing&&pos.y===IN.y){a1=(a1-dt*.12*40/rl)%360;a2=(a2-dt*.12*40/rr)%360}
  const L=$("reelL"),Rr=$("reelR");if(L){L.setAttribute("transform",`rotate(${a1} 140 111)`);Rr.setAttribute("transform",`rotate(${a2} 224 111)`)}
  $("kPlay").classList.toggle("lock",!!s.playing);$("led").setAttribute("fill",s.playing?"#ff5a2a":"#5a1d10");
- if(s.id!==lastId){if(lastId!==null&&s.id){ej=false;insertAnim()}lastId=s.id}
+ if(s.id!==lastId){lastId=s.id}
  requestAnimationFrame(loop)})();
 })();
 </script>
@@ -1273,7 +1298,7 @@ let lastId=null,a1=0,a2=0,lt=performance.now();
 #shHint{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 606px);text-align:center;font-size:13px;color:rgba(255,255,255,.75);z-index:20}
 #shEmpty{grid-row:1/3;width:300px;color:#2a2018;font:normal 16px "Permanent Marker";align-self:center;padding:10px}
 #cpk{position:fixed;inset:0;z-index:40;display:none;touch-action:none}
-#cpk.show{display:block}#cpkC{display:block;height:155px;z-index:2}body.cpkon #casG{visibility:hidden}
+#cpk.show{display:block}#cpkC{display:block;width:250px;height:155px;z-index:2;-webkit-transform:translateZ(0)}body.cpkon #casG{visibility:hidden}
 #cpkC{position:absolute;left:50%;width:250px;margin-left:-125px;bottom:calc(env(safe-area-inset-bottom) + 120px);transform:rotate(-4deg);filter:drop-shadow(0 18px 20px rgba(0,0,0,.55));cursor:grab;transition:transform .3s}
 #cpkC.drag{transition:none;transform:rotate(0) scale(.9)}
 #cpkC.in{transition:left .35s,top .35s,transform .35s,opacity .35s;opacity:0}
@@ -1315,7 +1340,7 @@ window.crateStep=window.crateGo=()=>{};
 let vIt=null,vSp=null;
 const V=document.createElement("div");V.id="shV";C.appendChild(V);
 $("shIn").addEventListener("click",e=>{const s=e.target.closest(".sp");if(!s)return;const it=crateItems[+s.dataset.i];if(!it)return;try{flipFx()}catch(_){}vIt=it;vSp=s;s.style.transform="translateY(-120%)";s.style.opacity="0";
-  setTimeout(()=>{V.innerHTML=K.outerHTML.replace(/<svg id="cpkC"[^>]*>/,'<svg id="shVC" viewBox="0 0 364 226" width="320" height="199">').replace(/id="cpk([DTI])"/g,'id="shV$1"')+'<div id="shVB"><button id="shGo">▶︎ Mettre dans le walkman</button><button id="shBack">↩︎ La reposer</button></div>';
+  setTimeout(()=>{V.innerHTML=K.outerHTML.replace('<div id="cpkC"','<div id="shVW"').replace(/<svg[^>]*>/,'<svg id="shVC" viewBox="0 0 364 226" width="320" height="199" style="display:block;width:320px;height:199px">').replace(/id="cpk([DTI])"/g,'id="shV$1"')+'<div id="shVB"><button id="shGo">▶︎ Mettre dans le walkman</button><button id="shBack">↩︎ La reposer</button></div>';
     const d=new Date();$("shVD").textContent=d.getDate()+"."+(d.getMonth()+1)+"."+String(d.getFullYear()).slice(2);$("shVT").textContent=fit(it.name||"Mixtape",26);const im=$("shVI");if(it.img){im.setAttribute("href",it.img);im.style.display=""}else im.style.display="none";
     V.classList.add("show");$("shGo").onclick=()=>{V.classList.remove("show");if(vSp){vSp.style.transform="";vSp.style.opacity=""}casPick(vIt)};
     $("shBack").onclick=()=>{V.classList.remove("show");try{flipFx()}catch(_){}if(vSp){vSp.style.transform="";vSp.style.opacity=""}}},230)});
@@ -1325,18 +1350,24 @@ $("shIn").addEventListener("touchmove",e=>{const t=e.touches[0];lift(t.clientX,t
 $("shIn").addEventListener("scroll",()=>{const r=$("shIn").getBoundingClientRect();lift(r.left+r.width/2,r.top+r.height*.25);lift(r.left+r.width/2,r.top+r.height*.75)},{passive:true});
 /* ---- prendre la cassette et la glisser dans le walkman ---- */
 const P=document.createElement("div");P.id="cpk";
-P.innerHTML=`<button id="cpkX">✕</button><svg id="cpkC" viewBox="0 0 364 226" width="250" height="155"><rect width="364" height="226" rx="12" fill="#151517"/><rect x="12" y="10" width="340" height="170" rx="6" fill="#f3ecdb"/>${[0,1,2,3,4,5].map(k=>`<rect x="12" y="${120+k*9}" width="340" height="5" fill="${["#e8432e","#f2702a","#f6b333"][k%3]}"/>`).join("")}<text id="cpkD" x="30" y="34" font-family="Reenie Beanie" font-size="22" fill="#3a3a3c" transform="rotate(-2 30 34)"></text><text id="cpkT" x="30" y="66" font-family="Permanent Marker" font-size="20" fill="#161618" transform="rotate(-2.5 30 66)"></text><image id="cpkI" x="300" y="20" width="40" height="40" preserveAspectRatio="xMidYMid slice"/><rect x="98" y="84" width="168" height="54" rx="27" fill="#141416"/><rect x="106" y="90" width="152" height="42" rx="21" fill="#0d0b0a"/><circle cx="140" cy="111" r="30" fill="#4a3021"/><circle cx="224" cy="111" r="22" fill="#4a3021"/><circle cx="140" cy="111" r="13" fill="#f6f4ef"/><circle cx="140" cy="111" r="7" fill="#111"/><circle cx="224" cy="111" r="13" fill="#f6f4ef"/><circle cx="224" cy="111" r="7" fill="#111"/><path d="M62 226 L80 190 H284 L302 226 Z" fill="#151517" stroke="rgba(255,255,255,.1)"/></svg><div id="cpkH">↑ Glisse la cassette dans le walkman</div><button id="cpkB">Mettre dans le walkman</button>`;
+P.innerHTML=`<button id="cpkX">✕</button><div id="cpkC"><svg viewBox="0 0 364 226" width="250" height="155" style="display:block;width:250px;height:155px"><rect width="364" height="226" rx="12" fill="#151517"/><rect x="12" y="10" width="340" height="170" rx="6" fill="#f3ecdb"/>${[0,1,2,3,4,5].map(k=>`<rect x="12" y="${120+k*9}" width="340" height="5" fill="${["#e8432e","#f2702a","#f6b333"][k%3]}"/>`).join("")}<text id="cpkD" x="30" y="34" font-family="Reenie Beanie" font-size="22" fill="#3a3a3c" transform="rotate(-2 30 34)"></text><text id="cpkT" x="30" y="66" font-family="Permanent Marker" font-size="20" fill="#161618" transform="rotate(-2.5 30 66)"></text><image id="cpkI" x="300" y="20" width="40" height="40" preserveAspectRatio="xMidYMid slice"/><rect x="98" y="84" width="168" height="54" rx="27" fill="#141416"/><rect x="106" y="90" width="152" height="42" rx="21" fill="#0d0b0a"/><circle cx="140" cy="111" r="30" fill="#4a3021"/><circle cx="224" cy="111" r="22" fill="#4a3021"/><circle cx="140" cy="111" r="13" fill="#f6f4ef"/><circle cx="140" cy="111" r="7" fill="#111"/><circle cx="224" cy="111" r="13" fill="#f6f4ef"/><circle cx="224" cy="111" r="7" fill="#111"/><path d="M62 226 L80 190 H284 L302 226 Z" fill="#151517" stroke="rgba(255,255,255,.1)"/></svg></div><div id="cpkH">↑ Glisse la cassette dans le walkman</div><button id="cpkB">Mettre dans le walkman</button>`;
 document.body.appendChild(P);
 const K=$("cpkC");let cur=null;
 const tgt=()=>{const d=$("door")||$("scene");return d.getBoundingClientRect()};
 const fit=(t,n)=>t.length>n?t.slice(0,n-1)+"…":t;
-window.casPick=window.pick=function(it){cur=it;const d=new Date();$("cpkD").textContent=d.getDate()+"."+(d.getMonth()+1)+"."+String(d.getFullYear()).slice(2);
+window.casPick=window.pick=function(it){cur=it;pickId=(typeof state!=="undefined"&&state.id)||null;const d=new Date();$("cpkD").textContent=d.getDate()+"."+(d.getMonth()+1)+"."+String(d.getFullYear()).slice(2);
   $("cpkT").textContent=fit(it.name||"Mixtape",26);const im=$("cpkI");if(it.img){im.setAttribute("href",it.img);im.style.display=""}else im.style.display="none";
   K.className="";K.style.left="";K.style.top="";K.style.bottom="";K.style.marginLeft="";C.classList.remove("show");
   P.classList.add("show");document.body.classList.add("cpkon")};
 const drop=()=>{const r=tgt(),k=K.getBoundingClientRect();K.classList.add("in");K.style.left=(r.left+r.width/2-k.width/2)+"px";K.style.top=(r.top+r.height/2-k.height/2)+"px";K.style.transform="scale(.6)";
-  setTimeout(()=>{P.classList.remove("show");document.body.classList.remove("cpkon");document.body.classList.remove("cpkhot");const it=cur;cur=null;if(it)dropOn(it);try{__cas.insertAnim()}catch(_){}},340)};
-let on=false,ox=0,oy=0;const inT=e=>{const r=tgt();return e.clientX>r.left-20&&e.clientX<r.right+20&&e.clientY>r.top-20&&e.clientY<r.bottom+20};
+  setTimeout(()=>{P.classList.remove("show");document.body.classList.remove("cpkon");document.body.classList.remove("cpkhot");const it=cur;cur=null;if(it&&it.resume){if(typeof state!=="undefined"&&!state.playing)try{$("play").click()}catch(_){}}else if(it){skipNext=Date.now();dropOn(it)}try{__cas.insertAnim()}catch(_){}},340)};
+let on=false,ox=0,oy=0,pickId=null;
+let seenId=null,skipNext=0;
+setInterval(()=>{if(typeof state==="undefined")return;const id=state.id||null;if(id===seenId)return;const first=seenId===null;seenId=id;if(!id)return;if(Date.now()-skipNext<15000){skipNext=0;return}
+  if(first&&!state.playing)return;
+  const t=$("title").textContent,a=$("artist").textContent,m=/url\("?(.*?)"?\)$/.exec($("label").style.backgroundImage||"");
+  if(state.playing)try{$("play").click()}catch(_){}
+  casPick({name:a?t+" · "+a:t,img:m?m[1]:"",resume:true})},400);const inT=e=>{const r=tgt();return e.clientX>r.left-20&&e.clientX<r.right+20&&e.clientY>r.top-20&&e.clientY<r.bottom+20};
 K.addEventListener("pointerdown",e=>{on=true;K.setPointerCapture(e.pointerId);const r=K.getBoundingClientRect();ox=e.clientX-r.left;oy=e.clientY-r.top;K.classList.add("drag");K.style.bottom="auto";K.style.marginLeft="0";K.style.left=r.left+"px";K.style.top=r.top+"px"});
 K.addEventListener("pointermove",e=>{if(!on)return;K.style.left=(e.clientX-ox)+"px";K.style.top=(e.clientY-oy)+"px";document.body.classList.toggle("cpkhot",inT(e))});
 K.addEventListener("pointerup",e=>{if(!on)return;on=false;K.classList.remove("drag");if(inT(e))drop();else{document.body.classList.remove("cpkhot");K.style.left="";K.style.top="";K.style.bottom="";K.style.marginLeft=""}});
