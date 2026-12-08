@@ -195,6 +195,7 @@ body.t-platine #crateBtn{background:rgba(0,0,0,.08)}
 <div id="msg"></div>
 
 <script>
+const CID=()=>localStorage.getItem("cid")||"79bcba0ec62844209b2b4e8b7b354605";
 const $=id=>document.getElementById(id);
 const REDIRECT=location.origin+location.pathname;
 const SCOPES="user-read-currently-playing user-read-playback-state user-modify-playback-state playlist-read-private user-library-read user-read-recently-played";
@@ -278,12 +279,12 @@ function showSettings(){
   <div class="row"><b>Vinyle</b>${opt("vinyl",[["cover","Couleur du son"],["dark","Couleur sombre"],["black","Noir"],["marble","Marbré"],["clear","Transparent"],["color","Couleur"]])}</div>
   <div class="row"><b>Fond</b>${opt("bg",[["cover","Pochette floue"],["gradient","Dégradé"],["plain","Uni"]])}</div>
   <div class="row"><b>Horloge</b>${opt("clock",[["1","Afficher"],["0","Cacher"]])}</div>
-  <button id="ok">OK</button><button class="ghost" id="out" style="margin-top:10px">Se déconnecter de Spotify</button></div>`;
+  <button id="ok">OK</button><button class="ghost" id="out" style="margin-top:10px">Se déconnecter de Spotify</button><div id="adv" style="margin-top:14px;font-size:11px;opacity:.35;text-align:center;text-decoration:underline">Avancé : Client ID</div></div>`;
   $("overlay").classList.add("show");
   $("card").querySelectorAll(".opts button").forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;cfg[k]=v;
     if(k==="theme")Object.assign(cfg,THEMES[v]);applyCfg();showSettings()});
   $("ok").onclick=()=>$("overlay").classList.remove("show");
-  $("out").onclick=()=>{["at","rt","exp"].forEach(k=>LS.removeItem(k));showLogin()};
+  $("adv").onclick=showSetup;$("out").onclick=()=>{["at","rt","exp"].forEach(k=>LS.removeItem(k));showLogin()};
 }
 setInterval(()=>{const d=new Date();$("clock").textContent=d.getHours()+":"+String(d.getMinutes()).padStart(2,"0")},1000);
 applyCfg();
@@ -298,23 +299,22 @@ function randStr(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return A
 function showSetup(){
   $("card").innerHTML=`<h1>🎶 Vinyle</h1>
   <p>Colle ici ton <b>Client ID</b> Spotify (une seule fois).</p>
-  <input id="cid" placeholder="Client ID" autocomplete="off" autocapitalize="off" spellcheck="false" value="${LS.getItem("cid")||""}">
+  <input id="cid" placeholder="Client ID" autocomplete="off" autocapitalize="off" spellcheck="false" value="${CID()||""}">
   <p style="font-size:12px">Adresse à mettre dans « Redirect URI » sur Spotify :<br><code>${REDIRECT}</code></p>
   <button id="save">Continuer</button>`;
   $("overlay").classList.add("show");
-  $("save").onclick=()=>{const v=$("cid").value.trim();if(v.length<20){toast("Client ID invalide");return}LS.setItem("cid",v);showLogin()};
+  $("save").onclick=()=>{const v=$("cid").value.trim();if(!v){LS.removeItem("cid")}else if(v.length<20){toast("Client ID invalide");return}else LS.setItem("cid",v);["at","rt","exp"].forEach(k=>LS.removeItem(k));showLogin()};
 }
 function showLogin(){
   $("card").innerHTML=`<h1>🎶 Vinyle</h1><p>Connecte ton Spotify pour voir ta musique tourner.</p>
-  <button id="login">Se connecter avec Spotify</button>
-  <button class="ghost" id="chg" style="margin-top:10px">Changer le Client ID</button>`;
+  <button id="login">Se connecter avec Spotify</button>`;
   $("overlay").classList.add("show");
-  $("login").onclick=login;$("chg").onclick=showSetup;
+  $("login").onclick=login;
 }
 async function login(){
   const v=randStr(64);LS.setItem("pkce",v);
   const ch=b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)));
-  const p=new URLSearchParams({client_id:LS.getItem("cid"),response_type:"code",redirect_uri:REDIRECT,code_challenge_method:"S256",code_challenge:ch,scope:SCOPES});
+  const p=new URLSearchParams({client_id:CID(),response_type:"code",redirect_uri:REDIRECT,code_challenge_method:"S256",code_challenge:ch,scope:SCOPES});
   location.href="https://accounts.spotify.com/authorize?"+p;
 }
 async function tokenReq(body){
@@ -324,7 +324,7 @@ async function tokenReq(body){
 }
 async function token(){
   if(LS.getItem("at")&&Date.now()<+LS.getItem("exp"))return LS.getItem("at");
-  if(LS.getItem("rt")){try{await tokenReq({grant_type:"refresh_token",refresh_token:LS.getItem("rt"),client_id:LS.getItem("cid")});return LS.getItem("at")}catch(e){}}
+  if(LS.getItem("rt")){try{await tokenReq({grant_type:"refresh_token",refresh_token:LS.getItem("rt"),client_id:CID()});return LS.getItem("at")}catch(e){}}
   LS.removeItem("at");LS.removeItem("rt");showLogin();throw new Error("auth");
 }
 async function api(path,opt={}){
@@ -520,27 +520,51 @@ let curImg="";
 function loadImg(u){return new Promise(r=>{if(!u)return r(null);const i=new Image();i.crossOrigin="anonymous";i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u})}
 async function makeStory(){
   const W=1080,H=1920,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
-  const cov=await loadImg(curImg);
-  x.fillStyle="#111";x.fillRect(0,0,W,H);
-  if(cov){const t=document.createElement("canvas");t.width=10;t.height=18;const tx=t.getContext("2d");tx.drawImage(cov,0,0,10,18);const t2=document.createElement("canvas");t2.width=40;t2.height=72;const t2x=t2.getContext("2d");t2x.imageSmoothingQuality="high";t2x.drawImage(t,0,0,40,72);x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.drawImage(t2,-40,-40,W+80,H+80);x.fillStyle="rgba(0,0,0,.5)";x.fillRect(0,0,W,H)}
-  const g=x.createRadialGradient(W/2,H*.4,100,W/2,H*.5,H*.8);g.addColorStop(0,"rgba(255,255,255,.06)");g.addColorStop(1,"rgba(0,0,0,.55)");x.fillStyle=g;x.fillRect(0,0,W,H);
-  const D=860,cx=W/2,cy=820,r=D/2;
-  x.save();x.shadowColor="rgba(0,0,0,.6)";x.shadowBlur=70;x.shadowOffsetY=30;x.beginPath();x.arc(cx,cy,r,0,7);x.fillStyle="#000";x.fill();x.restore();
+  const cov=await loadImg(curImg),F="-apple-system,'SF Pro Display','Helvetica Neue',Helvetica,Arial,sans-serif";
+  const v=(palCover&&palCover.v)||[120,120,130],dk=(palCover&&palCover.d)||[20,20,24];
+  // background: blurred cover + cover-color gradient
+  x.fillStyle=`rgb(${dk})`;x.fillRect(0,0,W,H);
+  if(cov){const t=document.createElement("canvas");t.width=8;t.height=14;t.getContext("2d").drawImage(cov,0,0,8,14);const t2=document.createElement("canvas");t2.width=48;t2.height=84;const q=t2.getContext("2d");q.imageSmoothingQuality="high";q.drawImage(t,0,0,48,84);
+    x.imageSmoothingQuality="high";x.globalAlpha=.85;x.drawImage(t2,-60,-60,W+120,H+120);x.globalAlpha=1}
+  let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,`rgba(${v},.25)`);g.addColorStop(.45,"rgba(0,0,0,.25)");g.addColorStop(1,`rgba(${dk},.92)`);x.fillStyle=g;x.fillRect(0,0,W,H);
+  g=x.createRadialGradient(W/2,H*.38,50,W/2,H*.45,H*.75);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,.55)");x.fillStyle=g;x.fillRect(0,0,W,H);
+  // header
+  x.fillStyle="rgba(255,255,255,.7)";x.font=`600 30px ${F}`;x.textAlign="left";if(x.letterSpacing!==undefined)x.letterSpacing="6px";x.fillText("EN ÉCOUTE",96,200);if(x.letterSpacing!==undefined)x.letterSpacing="0px";
+  x.fillStyle=`rgb(${v})`;x.beginPath();x.arc(80,190,8,0,7);x.fill();
+  // sleeve + vinyl
+  const S=640,sx=96,sy=330,D=620,cx=sx+S*.5+330,cy=sy+S/2,r=D/2;
+  x.save();x.shadowColor=`rgba(${v},.55)`;x.shadowBlur=140;x.beginPath();x.arc(cx,cy+20,r*.92,0,7);x.fillStyle=`rgba(${v},.35)`;x.fill();x.restore();
+  x.save();x.shadowColor="rgba(0,0,0,.55)";x.shadowBlur=50;x.shadowOffsetY=20;x.beginPath();x.arc(cx,cy,r,0,7);x.fillStyle="#000";x.fill();x.restore();
   x.save();x.translate(cx,cy);x.rotate(ang*Math.PI/180);x.drawImage($("marble"),-r,-r,D,D);x.restore();
-  const lr=r*.34;x.save();x.beginPath();x.arc(cx,cy,lr,0,7);x.clip();if(cov)x.drawImage(cov,cx-lr,cy-lr,lr*2,lr*2);else{x.fillStyle="#444";x.fill()}x.restore();
-  x.beginPath();x.arc(cx,cy,lr,0,7);x.lineWidth=8;x.strokeStyle="rgba(0,0,0,.4)";x.stroke();
-  x.beginPath();x.arc(cx,cy,12,0,7);x.fillStyle="#111";x.fill();
-  // tonearm
-  const px=cx+r*.88,py=cy-r*.9;x.save();x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=20;
-  x.beginPath();x.arc(px,py,70,0,7);x.fillStyle="#d4d6db";x.fill();x.beginPath();x.arc(px,py,38,0,7);x.fillStyle="#8d8f96";x.fill();
-  const ex=cx+r*.28,ey=cy+r*.42;x.lineCap="round";x.lineWidth=20;x.strokeStyle="#e6e8eb";x.beginPath();x.moveTo(px,py);x.lineTo(ex,ey);x.stroke();
-  x.translate(ex,ey);x.rotate(.5);x.fillStyle="#3a3c44";x.fillRect(-22,-12,44,64);x.restore();
-  // text
-  const fit=(t,max,size,w)=>{x.font=`${w} ${size}px -apple-system,Helvetica,Arial,sans-serif`;while(x.measureText(t).width>max&&t.length>3)t=t.slice(0,-2);return t===arguments[0]?t:t.trim()+"…"};
-  x.textAlign="center";x.fillStyle="#fff";let t=$("title").textContent;x.font="800 76px -apple-system,Helvetica,Arial,sans-serif";
-  let tt=t;while(x.measureText(tt).width>940&&tt.length>3)tt=tt.slice(0,-1);if(tt!==t)tt=tt.trim()+"…";x.fillText(tt,W/2,1430);
-  x.fillStyle="rgba(255,255,255,.75)";x.font="500 46px -apple-system,Helvetica,Arial,sans-serif";let a=$("artist").textContent,aa=a;while(x.measureText(aa).width>900&&aa.length>3)aa=aa.slice(0,-1);if(aa!==a)aa=aa.trim()+"…";x.fillText(aa,W/2,1505);
-  x.fillStyle="rgba(255,255,255,.35)";x.font="600 30px -apple-system,Helvetica,Arial,sans-serif";x.fillText("● vinyle",W/2,H-110);
+  const lr=r*.34;x.save();x.beginPath();x.arc(cx,cy,lr,0,7);x.clip();if(cov)x.drawImage(cov,cx-lr,cy-lr,lr*2,lr*2);x.restore();
+  x.beginPath();x.arc(cx,cy,lr,0,7);x.lineWidth=6;x.strokeStyle="rgba(0,0,0,.35)";x.stroke();x.beginPath();x.arc(cx,cy,9,0,7);x.fillStyle="#0c0c0c";x.fill();
+  // sleeve on top (left), vinyl peeking out to the right
+  x.save();x.shadowColor="rgba(0,0,0,.6)";x.shadowBlur=60;x.shadowOffsetX=18;x.shadowOffsetY=24;x.fillStyle="#222";x.fillRect(sx,sy,S,S);x.restore();
+  if(cov)x.drawImage(cov,sx,sy,S,S);
+  g=x.createLinearGradient(sx,sy,sx+S,sy+S);g.addColorStop(0,"rgba(255,255,255,.14)");g.addColorStop(.35,"rgba(255,255,255,0)");g.addColorStop(1,"rgba(0,0,0,.18)");x.fillStyle=g;x.fillRect(sx,sy,S,S);
+  x.strokeStyle="rgba(255,255,255,.12)";x.lineWidth=2;x.strokeRect(sx+1,sy+1,S-2,S-2);
+  // text block
+  const clip=(t,max)=>{let u=t;while(x.measureText(u).width>max&&u.length>2)u=u.slice(0,-1);return u===t?t:u.trim()+"…"};
+  x.textAlign="left";x.fillStyle="#fff";x.font=`800 84px ${F}`;x.shadowColor="rgba(0,0,0,.35)";x.shadowBlur=20;
+  x.fillText(clip($("title").textContent,888),96,1180);x.shadowBlur=0;
+  x.fillStyle="rgba(255,255,255,.72)";x.font=`500 44px ${F}`;x.fillText(clip($("artist").textContent,888),96,1250);
+  // progress
+  const by=1340,bw=W-192,pr=state.duration?Math.min(1,(state.playing?state.progress+(performance.now()-state.ts):state.progress)/state.duration):.35;
+  x.fillStyle="rgba(255,255,255,.22)";x.beginPath();x.roundRect?x.roundRect(96,by,bw,8,4):x.rect(96,by,bw,8);x.fill();
+  x.fillStyle="#fff";x.beginPath();x.roundRect?x.roundRect(96,by,bw*pr,8,4):x.rect(96,by,bw*pr,8);x.fill();
+  x.beginPath();x.arc(96+bw*pr,by+4,13,0,7);x.fill();
+  x.fillStyle="rgba(255,255,255,.6)";x.font=`500 30px ${F}`;x.fillText(fmt(pr*(state.duration||0)),96,by+60);x.textAlign="right";x.fillText(fmt(state.duration||0),96+bw,by+60);
+  // controls glyphs
+  x.textAlign="center";x.fillStyle="rgba(255,255,255,.9)";const ccy=1520;
+  x.beginPath();x.moveTo(W/2-200+22,ccy-24);x.lineTo(W/2-200+22,ccy+24);x.lineTo(W/2-200-14,ccy);x.fill();x.fillRect(W/2-200-22,ccy-24,7,48);
+  x.beginPath();x.moveTo(W/2+200-22,ccy-24);x.lineTo(W/2+200-22,ccy+24);x.lineTo(W/2+200+14,ccy);x.fill();x.fillRect(W/2+200+15,ccy-24,7,48);
+  x.beginPath();x.arc(W/2,ccy,58,0,7);x.fill();x.fillStyle=`rgb(${dk})`;x.fillRect(W/2-20,ccy-24,13,48);x.fillRect(W/2+7,ccy-24,13,48);
+  // watermark
+  x.fillStyle="rgba(255,255,255,.38)";x.font=`600 28px ${F}`;if(x.letterSpacing!==undefined)x.letterSpacing="8px";x.fillText("VINYLE",W/2,H-120);if(x.letterSpacing!==undefined)x.letterSpacing="0px";
+  // grain
+  const n=document.createElement("canvas");n.width=n.height=256;const nx=n.getContext("2d"),id=nx.createImageData(256,256);
+  for(let i=0;i<id.data.length;i+=4){const q=Math.random()*255;id.data[i]=id.data[i+1]=id.data[i+2]=q;id.data[i+3]=14}nx.putImageData(id,0,0);
+  x.fillStyle=x.createPattern(n,"repeat");x.fillRect(0,0,W,H);
   return new Promise(r=>c.toBlob(r,"image/png"));
 }
 $("shareBtn").onclick=async()=>{toast("Création de l'image…");let b;try{b=await makeStory()}catch(e){toast("Image impossible");return}
@@ -557,11 +581,11 @@ function demo(){render({is_playing:true,progress_ms:84000,device:{name:"iPhone"}
   const q=new URLSearchParams(location.search);
   if(q.has("demo")){demo();if(q.has("crate"))pick({img:"demo.jpg",name:"demo",uris:[]});return}
   if(q.get("code")){
-    try{await tokenReq({grant_type:"authorization_code",code:q.get("code"),redirect_uri:REDIRECT,client_id:LS.getItem("cid"),code_verifier:LS.getItem("pkce")})}
+    try{await tokenReq({grant_type:"authorization_code",code:q.get("code"),redirect_uri:REDIRECT,client_id:CID(),code_verifier:LS.getItem("pkce")})}
     catch(e){toast("Connexion ratée : "+e.message)}
     history.replaceState(null,"",REDIRECT);
   }else if(q.get("error")){toast("Connexion refusée");history.replaceState(null,"",REDIRECT)}
-  if(!LS.getItem("cid")){showSetup();return}
+  if(!CID()){showSetup();return}
   if(!LS.getItem("rt")&&!LS.getItem("at")){showLogin();return}
   $("overlay").classList.remove("show");
   poll();setInterval(()=>{if(!document.hidden)poll()},2500);
