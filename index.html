@@ -354,13 +354,14 @@ function showSettings(){
   <div class="row"><b>Icône</b><div id="icPick" style="display:flex;gap:8px;flex-wrap:wrap">${[1,2,3,4,5,6].map(n=>`<img src="ic${n}.png" data-n="${n}" style="width:44px;height:44px;border-radius:10px;cursor:pointer;outline:${(LS.getItem("icon")||"2")==n?"2.5px solid #fff":"0"};outline-offset:2px">`).join("")}</div></div>
   <p style="font-size:11px;opacity:.6;margin:4px 0 10px">Pour changer l'icône : supprime l'ancienne de l'écran d'accueil, puis Partager &gt; Sur l'écran d'accueil</p>
   <div class="row"><b>Mes sons</b><label class="addMine"><input id="mineIn" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg" multiple hidden>+ Ajouter mes sons</label></div>
+  <button class="ghost" id="restoreBase" style="font-size:12px;padding:6px 12px;margin:6px 0 0">Restaurer les sons de base</button>
   <p id="mineCount" style="font-size:11px;opacity:.6;margin:4px 0 6px"></p><div id="mineList"></div>
   <button id="ok">OK</button><button class="ghost" id="out" style="margin-top:10px">Se déconnecter de Spotify</button><div id="adv" style="margin-top:14px;font-size:11px;opacity:.35;text-align:center;text-decoration:underline">Avancé : Client ID</div></div>`;
   $("overlay").classList.add("show");
   $("card").querySelectorAll(".opts button").forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;cfg[k]=v;
     if(k==="theme")Object.assign(cfg,THEMES[v]);applyCfg();showSettings()});
   $("icPick").querySelectorAll("img").forEach(im=>im.onclick=()=>{const n=im.dataset.n;LS.setItem("icon",n);const h=n==="2"?"apple-touch-icon.png":"ic"+n+".png";$("ati").href=h;$("fav").href=n==="2"?"icon-192.png":h;showSettings()});
-  $("mineIn").onchange=async e=>{const fs=[...e.target.files];e.target.value="";if(fs.length){await addSongs(fs);showMine()}};showMine();
+  $("mineIn").onchange=async e=>{const fs=[...e.target.files];e.target.value="";if(fs.length){await addSongs(fs);showMine()}};$("restoreBase").onclick=async()=>{await seedBase(true);toast("Sons de base restaurés");showMine();if(curSec==="mine"&&$("crate").classList.contains("show"))loadCrate("mine")};showMine();
   $("ok").onclick=()=>$("overlay").classList.remove("show");
   $("adv").onclick=showSetup;$("out").onclick=()=>{["at","rt","exp"].forEach(k=>LS.removeItem(k));showLogin()};
 }
@@ -674,7 +675,7 @@ async function fetchTracks(it){
   return {ctx,title,sub,img,tracks:out,list:it.tl||(!ctx&&it.uris)?out.map(t=>t.uri):null};
 }
 async function openTracks(it){
-  if(it.local&&!it.demo){it={...it,demo:{local:true,title:it.allMine?"Tous mes sons":it.songs[0].album,sub:it.allMine?"Mes sons":it.songs[0].artist,img:it.img,tracks:it.songs.map((x,i)=>({n:it.allMine?i+1:(x.track||i+1),disc:x.disc,name:x.title,ar:x.artist,ms:x.dur,uri:"local:"+x.id,idx:i}))}}}
+  if(it.local&&!it.demo){it={...it,demo:{local:true,title:(it.allMine?"Mes sons":it.songs[0].album),sub:it.allMine?"Mes sons":it.songs[0].artist,img:it.img,tracks:it.songs.map((x,i)=>({n:it.allMine?i+1:(x.track||i+1),disc:x.disc,name:x.title,ar:x.artist,ms:x.dur,uri:"local:"+x.id,idx:i}))}}}
   const T=$("tl");$("tlTitle").textContent=it.name||"";$("tlSub").textContent="Chargement…";$("tlImg").src=it.img||"";$("tlList").innerHTML="";T.classList.add("show");
   let r;if(it.demo)r=it.demo;else{try{r=await fetchTracks(it)}catch(e){r=null}}
   if(!r||!r.tracks.length){$("tlSub").textContent="Aucun titre trouvé";return}
@@ -751,11 +752,13 @@ async function addSongs(files){
   }catch(e){console.log(e)}}
   toast(n+" son(s) ajouté(s) 🎶"+(nc?" · touche une pochette pour mettre ta photo":""));if(curSec==="mine"&&$("crate").classList.contains("show"))loadCrate("mine");
 }
-const urlCache=new Map();function burl(b,k){if(!b)return"";if(!urlCache.has(k))urlCache.set(k,URL.createObjectURL(b instanceof Blob?b:new Blob([b.buf],{type:b.type||""})));return urlCache.get(k)}
+const urlCache=new Map();function burl(b,k){if(!b)return"";if(typeof b==="string")return b;if(!urlCache.has(k))urlCache.set(k,URL.createObjectURL(b instanceof Blob?b:new Blob([b.buf],{type:b.type||""})));return urlCache.get(k)}
 async function localItems(){
-  const s=await DB.all();s.sort((a,b)=>a.added-b.added);
+  await seedBase();const s=await DB.all();s.sort((a,b)=>((b.base?1:0)-(a.base?1:0))||(a.added-b.added));
   return s.map((x,i)=>({local:true,img:burl(x.cover,"c"+x.id+(x.cv||"")),name:x.title+" · "+x.artist,songs:s,startIdx:i,allMine:true}));
 }
+const MINO=[["coup-bas-cuba","Coup bas + Cuba","Mino",153230],["paparazzi-2","Paparazzi 2","Mino",111660],["sors-de-ma-tete","Sors de ma tête","Mino",113170],["titane","Titane","Mort aux rats x Mino",176880]].map(([f,t,a,d],i)=>({id:"mino"+i,title:t,artist:a,album:"Sty_mino_alv",track:i+1,disc:1,dur:d,cover:"mino/cover.jpg",file:"mino/"+f+".m4a",added:i}));
+async function seedBase(force){if(!force&&LS.getItem("baseSeeded"))return;const have=new Set((await DB.all()).map(x=>x.id));for(const m of MINO)if(!have.has(m.id))await DB.put({...m,base:true});LS.setItem("baseSeeded","1")}
 const LOC={on:false,list:[],i:0,audio:new Audio(),item:null};
 LOC.audio.preload="auto";LOC.audio.setAttribute("playsinline","");
 function locTrack(){return LOC.list[LOC.i]}
@@ -787,11 +790,11 @@ function pickCover(x){const inp=document.createElement("input");inp.type="file";
     const bl=await new Promise(r=>c.toBlob(r,"image/jpeg",.9));x.cover={buf:await bl.arrayBuffer(),type:"image/jpeg"};x.noCover=false;x.cv=Date.now().toString(36);await DB.put(x);
     if(LOC.on){const cur=locTrack();LOC.list=LOC.list.map(y=>y.id===x.id?x:y);if(cur&&cur.id===x.id){state.id=null;locRender();mediaSession()}}
     toast("Pochette changée");showMine()};inp.click()}
-async function showMine(){const box=$("mineList");if(!box)return;const s=await DB.all();s.sort((a,b)=>b.added-a.added);
+async function showMine(){const box=$("mineList");if(!box)return;await seedBase();const s=await DB.all();s.sort((a,b)=>((b.base?1:0)-(a.base?1:0))||(a.added-b.added));
   $("mineCount").textContent=s.length?s.length+" son(s), gardés uniquement sur ce téléphone":"Aucun son pour l'instant. Ils restent uniquement sur ce téléphone.";
   box.innerHTML="";s.forEach(x=>{const r=document.createElement("div");r.className="mine";r.innerHTML='<img alt=""><div><b></b><i></i></div><button aria-label="Supprimer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>';
     r.querySelector("img").src=burl(x.cover,"c"+x.id+(x.cv||""));r.querySelector("img").title="Changer la pochette";{const tx=r.querySelector("div");tx.style.cursor="pointer";tx.onclick=e=>{if(e.target.classList.contains("nocv"))return;editSong(x)}};r.querySelector("img").onclick=()=>pickCover(x);if(x.noCover){const t=document.createElement("span");t.className="nocv";t.textContent="+ photo";t.onclick=()=>pickCover(x);r.querySelector("div").appendChild(t)}r.querySelector("b").textContent=x.title;r.querySelector("i").textContent=x.artist+" · ✏️ modifier";
-    r.querySelector("button").onclick=async()=>{if(!confirm("Supprimer « "+x.title+" » ?"))return;if(LOC.on&&locTrack()&&locTrack().id===x.id){locStop()}await DB.del(x.id);showMine()};box.appendChild(r)})}
+    r.querySelector("button").onclick=async()=>{if(!confirm("Supprimer « "+x.title+" » ?"+(x.base?" (son de base : tu pourras le restaurer)":"")))return;if(LOC.on&&locTrack()&&locTrack().id===x.id){locStop()}await DB.del(x.id);showMine()};box.appendChild(r)})}
 
 /* ---------- demo mode (?demo) ---------- */
 function demo(){render({is_playing:true,progress_ms:84000,device:{name:"iPhone"},item:{id:"x",name:"BRUME",duration_ms:221000,artists:[{name:"Artiste fictif"}],album:{images:[{url:"demo.jpg"}]}}});}
