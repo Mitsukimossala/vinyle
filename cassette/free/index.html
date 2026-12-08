@@ -1706,5 +1706,13 @@ setInterval(()=>{if(typeof state==="undefined")return;const id=state.id||null;if
 $("cpkB").onclick=drop;$("cpkX").onclick=()=>{P.classList.remove("show");document.body.classList.remove("cpkon");cur=null};
 })();
 </script>
+<script>/* Lecteur : changer de version (Vinyle / Vinyle gratuit / Cassette / Cassette gratuite) */
+(function(){const V=[["/","Vinyle"],["/free/","Vinyle gratuit"],["/cassette/","Cassette"],["/cassette/free/","Cassette gratuite"]];
+const here=()=>{const p=location.pathname.replace(/index\.html$/,"");return p.startsWith("/cassette/free")?"/cassette/free/":p.startsWith("/cassette")?"/cassette/":p.startsWith("/free")?"/free/":"/"};
+function add(){const S=document.getElementById("set");if(!S||S.querySelector("#lecRow")||!S.querySelector(".row"))return;const r=document.createElement("div");r.className="row";r.id="lecRow";
+ r.innerHTML='<b>Lecteur</b><div class="opts">'+V.map(([u,l])=>`<button data-lec="${u}" class="${here()===u?"sel":""}">${l}</button>`).join("")+"</div>";
+ const f=S.querySelector(".row");f.parentNode.insertBefore(r,f);
+ r.addEventListener("click",e=>{const b=e.target.closest("[data-lec]");if(!b)return;e.stopPropagation();const u=b.dataset.lec;if(u===here())return;location.href=u+location.search.replace(/([?&])code=[^&]*&?/,"$1")})}
+new MutationObserver(add).observe(document.documentElement,{childList:true,subtree:true});document.addEventListener("DOMContentLoaded",add)})();</script>
 </body>
 </html>
