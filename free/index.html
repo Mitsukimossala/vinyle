@@ -1119,7 +1119,7 @@ async function loadCrate(sec){$("crate").classList.add("closed");if($("search"))
     if(sec==="playlists"){const all=await allSongsMap();const f=favIds().map(id=>all[id]).filter(Boolean);if(f.length)items.push(listItem("⭐ Mes favoris",f,{fav:true}));
       myPl().forEach(p=>{const s=p.ids.map(id=>all[id]).filter(Boolean);if(s.length)items.push(listItem("📃 "+p.name,s))});
       zpls().forEach(p=>items.push({zpl:p.id,name:p.name,img:p.img||""}))}
-    if(sec==="albums"){items=(await zExplore()).map(p=>({zpl:String(p.id_playlist),name:(p.titre&&(p.titre.fr||p.titre.en))||"Playlist",img:""}))}
+    if(sec==="albums"){items=(await zExplore()).map(p=>{const nm=(p.titre&&(p.titre.fr||p.titre.en))||"Playlist";return {zpl:String(p.id_playlist),name:nm,img:"/covers/z/"+nm.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\x00-\x7f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".jpg"}})}
     if(sec==="recent"){const r=recent();items=r.map((s,i)=>({local:true,songs:r,startIdx:i,name:s.title+" · "+s.artist,img:coverOf(s),plTitle:"Récents"}));if(!items.length)toast("Rien encore : tes sons écoutés arriveront ici")}
     if(sec==="liked"){const all=await allSongsMap();const f=favIds().map(id=>all[id]).filter(Boolean);items=f.map((s,i)=>({local:true,songs:f,startIdx:i,name:s.title+" · "+s.artist,img:coverOf(s),plTitle:"Mes favoris"}));if(!items.length)toast("Ajoute des sons avec le bouton « Ajouter à la playlist »")}
   }catch(e){toast("Zeffyr ne répond pas, réessaie")}
