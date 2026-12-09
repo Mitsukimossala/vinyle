@@ -122,9 +122,10 @@ window.closeSheet = () => { stopSelfie?.(); sheet(null); if (!camOn && KEY && ME
 const QL = document.createElement('a').relList?.supports?.('ar');
 function arLink(sp, cta) {
   const t = encodeURIComponent(SPECIES[sp].name), sub = encodeURIComponent(`${TYPES[SPECIES[sp].type].i} ${SPECIES[sp].type} · PoteDex`);
-  const href = `3d/${sp}.usdz#allowsContentScaling=1&checkoutTitle=${t}&checkoutSubtitle=${sub}${cta ? '&callToAction=' + encodeURIComponent(cta) : ''}`;
+  const href = `3d/${sp}.usdz#allowsContentScaling=${SPECIES[sp].raid ? 0 : 1}&checkoutTitle=${t}&checkoutSubtitle=${sub}${cta ? '&callToAction=' + encodeURIComponent(cta) : ''}`;
   return QL ? `<a rel="ar" class="arbtn" id="arq" href="${href}"><img src="${img(sp)}" style="width:1px;height:1px;opacity:0">🧊 Voir en vrai</a>` : '';
 }
+window.arLink = arLink;
 // Quick Look's action button sends us back with this message
 function onQL(fn) { setTimeout(() => { const a = $('#arq'); if (a) a.addEventListener('message', e => { if (e.data === '_apple_ar_quicklook_button_tapped') fn() }, false) }, 0) }
 

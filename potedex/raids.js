@@ -76,7 +76,7 @@ async function openRaids(id) {
 function openLobby(r) {
   const me = C.me(), b = SPECIES[r.boss], pick = C._pick || r.mine?.catch || (me.catches.find(c => c.starter) || me.catches[0])?.id;
   C.sheet(`<div class="sh-h"><div><div class="k">Raid ${STARS(r.stars)}</div><h2>${esc(b.name)}</h2></div><button class="x" onclick="closeSheet()">✕</button></div>
-    <div class="raidhero"><div class="raidring"></div><img src="${img(r.boss)}"><span class="tp" style="background:${TYPES[b.type].c}">${TYPES[b.type].i} ${b.type}</span><span class="lvl">Niv. ${r.level}</span></div>
+    <div class="raidhero"><div class="raidring"></div><img src="${img(r.boss)}"><span class="tp" style="background:${TYPES[b.type].c}">${TYPES[b.type].i} ${b.type}</span><span class="lvl">Niv. ${r.level}</span></div>${window.arLink ? `<div style="text-align:center;margin:8px 0">${window.arLink(r.boss)}</div>` : ''}
     <div class="pn"><div class="lb">Dresseurs · ${r.players.length}/${RAID.MIN_PLAYERS} minimum</div>
       <div class="squad">${r.players.map(p => `<div class="sq"><img src="${img(p.species)}"><b>${esc(p.name)}</b><small>Niv. ${p.level}</small></div>`).join('')}${Array.from({ length: Math.max(0, RAID.MIN_PLAYERS - r.players.length) }, () => `<div class="sq empty"><i>?</i><b>En attente</b></div>`).join('')}</div>
       <p style="font-size:12.5px;color:var(--mut);margin:10px 0 0">${r.state === 'fight' ? 'Le combat a commencé : rejoins vite !' : `Le combat se lance dès que ${RAID.MIN_PLAYERS} dresseurs ont rejoint. Le raid disparaît dans ${mmss(r.secs_open)}.`}</p></div>
