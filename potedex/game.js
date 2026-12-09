@@ -99,7 +99,7 @@ function renderHud() {
 function setUI(html) { $('#ui').innerHTML = html }
 function banner(t, sub) { document.querySelectorAll('.banner').forEach(b => b.remove()); if (!t) return; const b = document.createElement('div'); b.className = 'banner'; b.innerHTML = `<b>${t}</b>${sub ? `<small>${sub}</small>` : ''}`; document.body.append(b) }
 function sheet(html) { const s = $('#sheet'); if (html == null) { s.classList.add('hide'); s.innerHTML = ''; return } s.innerHTML = html; s.classList.remove('hide'); s.scrollTop = 0 }
-window.closeSheet = () => sheet(null);
+window.closeSheet = () => { stopSelfie?.(); sheet(null); if (!camOn && KEY && ME?.status === 'active') startCam() };
 
 
 /* ============ Apple AR Quick Look: put the Mal on the real floor (ARKit) ============ */
@@ -170,6 +170,7 @@ function pickStarter(sp) {
 
 /* ---- Main AR ---- */
 function screenMain() {
+  if (!camOn) startCam();
   clearWorld(); banner(null); sheet(null); startCam();
   startGeo(); setTimeout(pollSpots, 300); window.RAIDS?.onMain();
   setUI(`<div class="spotbar" id="spotbar"></div><div class="bx" style="text-align:center;font-size:12.5px;margin-bottom:14px">Vise un objet (canette, plante, vélo, chat…) et lance un scan pour révéler le Mal caché.</div>
@@ -257,12 +258,12 @@ async function scanFaces(src) {
   try {
     if (!faceCache || Date.now() - faceAt > 60000) { faceCache = (await rpc('pd_faces', { p_key: KEY })).filter(k => !k.me); faceAt = Date.now() }
     if (!faceCache.length) return false;
-    await loadFA();
-    const res = await FA.detectAllFaces(src, FOPT()).withFaceLandmarks(true).withFaceDescriptors();
+    await withTimeout(loadFA(), 20000, 'face load');
+    const res = await withTimeout(FA.detectAllFaces(src, FOPT(416)).withFaceLandmarks(true).withFaceDescriptors(), 6000, 'face slow');
     const vw = src.videoWidth || src.naturalWidth || 1, vh = src.videoHeight || src.naturalHeight || 1, k = Math.max(innerWidth / vw, innerHeight / vh), ox = (innerWidth - vw * k) / 2, oy = (innerHeight - vh * k) / 2;
     let html = '', names = [];
     for (const r of res) {
-      let best = null, bd = .5; for (const t of faceCache) { const d = dist(r.descriptor, t.descr); if (d < bd) { bd = d; best = t } }
+      let best = null, bd = MATCH; for (const t of faceCache) { const d = dist(r.descriptor, t.descr); if (d < bd) { bd = d; best = t } }
       if (!best) continue; names.push(best.name);
       const b = r.detection.box, x = ox + (b.x + b.width / 2) * k, y = oy + b.y * k, w = b.width * k;
       html += `<div class="tface ok" style="left:${x - w / 2}px;top:${y}px;width:${w}px;height:${b.height * k}px"></div><div class="tcard" style="left:${Math.min(innerWidth - 230, Math.max(10, x - 110))}px;top:${Math.max(70, y - 150)}px"><div class="k">Dresseur · ${Math.round((1 - bd) * 100)}%</div><b>${esc(best.name)}</b><div class="tm">Niv. ${lvlOf(best.xp)} · ${best.mals} Mals · ${best.wins} victoires</div><div class="tt">${best.team.map(c => `<img src="${img(c.species)}">`).join('')}</div></div>`;
@@ -302,7 +303,7 @@ window.scan = async () => {
         if (all.length && !logged) { logged = true; const aw = await logScan(all.map(p => p.class)); if (aw) { fr.remove(); return awaken(aw) } }
         for (const p of all) if (p.class !== 'person' && fromObject(p.class) !== null) { const v = votes[p.class] ||= { n: 0, s: 0, bbox: p.bbox }; v.n++; v.s += p.score; if (p.score >= v.s / v.n) v.bbox = p.bbox }
         const best = Object.entries(votes).sort((x, y) => y[1].s - x[1].s)[0];
-        if (best && ((best[1].n >= 2 && best[1].s / best[1].n > .4) || best[1].s > 1.2 || (t >= 3 && best[1].s / best[1].n > .55))) { found = { class: best[0], bbox: best[1].bbox, score: best[1].s / best[1].n }; break }
+        if (best && best[1].n >= 3 && best[1].s / best[1].n > .6) { found = { class: best[0], bbox: best[1].bbox, score: best[1].s / best[1].n }; break }
       }
       await sleep(120);
     }
@@ -311,14 +312,14 @@ window.scan = async () => {
       await loadMobileNet(''); const src = SRC();
       let x = await classifyExtra(src);
       // also look closer: crop on the detected box (or the centre) to catch small things (ring, tie, guitar…)
-      if (!x || x.score < .5) {
+      if (!x || x.score < .65) {
         const vw = src.videoWidth || src.naturalWidth, vh = src.videoHeight || src.naturalHeight, c = document.createElement('canvas'); c.width = c.height = 224;
         const bb = found?.bbox || (() => { const s = Math.min(vw, vh) * .5; return [(vw - s) / 2, (vh - s) / 2, s, s] })();
         const s = Math.max(bb[2], bb[3]) * 1.15, cx = bb[0] + bb[2] / 2, cy = bb[1] + bb[3] / 2;
         c.getContext('2d').drawImage(src, cx - s / 2, cy - s / 2, s, s, 0, 0, 224, 224);
         const x2 = await classifyExtra(c); if (x2 && (!x || x2.score > x.score)) x = x2;
       }
-      if (x && (!found || x.score > .5 || found.score < .45)) { xsp = fromExtra(x.key, POOL); xlab = x.fr || EXTRA_OBJECTS[x.key]?.fr }
+      if (x && x.score > .65 && (!found || x.score > found.score)) { xsp = fromExtra(x.key, POOL); xlab = x.fr || EXTRA_OBJECTS[x.key]?.fr }
     } catch (e) { console.warn('extra', e) }
     if (found && !xsp) await lockBox(found.bbox, FR[found.class] || found.class, SRC());
     fr.remove();
@@ -468,57 +469,92 @@ window.delT = async id => { if (!confirm('Supprimer ce dresseur et ses Mals ?'))
 
 
 /* ============ Trainer scan (consented members only, on-device matching) ============ */
-let FA = null;
-async function loadFA() {
-  if (FA) return FA; toast('Chargement du scan…');
-  FA = await import('./lib/face/face-api.esm.js');
-  await FA.tf.setBackend('webgl').catch(() => FA.tf.setBackend('cpu')); await FA.tf.ready();
-  await Promise.all([FA.nets.tinyFaceDetector.loadFromUri('lib/face'), FA.nets.faceLandmark68TinyNet.loadFromUri('lib/face'), FA.nets.faceRecognitionNet.loadFromUri('lib/face')]);
-  return FA;
+let FA = null, FAP = null;
+const withTimeout = (p, ms, msg) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
+function loadFA() {
+  return FAP ||= (async () => {
+    const F = await import('./lib/face/face-api.esm.js');
+    let ok = false;
+    for (const be of ['webgl', 'cpu']) {
+      try { await F.tf.setBackend(be); await F.tf.ready(); ok = true; break } catch (e) { console.warn('face backend', be, e) }
+    }
+    if (!ok) throw new Error('moteur indisponible');
+    await Promise.all([F.nets.tinyFaceDetector.loadFromUri('lib/face'), F.nets.faceLandmark68TinyNet.loadFromUri('lib/face'), F.nets.faceRecognitionNet.loadFromUri('lib/face')]);
+    // warm-up on a blank canvas so the first real frame isn't the slow one
+    const c = document.createElement('canvas'); c.width = c.height = 160; try { await F.detectSingleFace(c, new F.TinyFaceDetectorOptions({ inputSize: 160 })) } catch { }
+    FA = F; return F;
+  })().catch(e => { FAP = null; throw e });
 }
-const FOPT = () => new FA.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: .5 });
+const FOPT = (s = 320) => new FA.TinyFaceDetectorOptions({ inputSize: s, scoreThreshold: .45 });
 const dist = (a, b) => { let s = 0; for (let i = 0; i < 128; i++) { const d = a[i] - b[i]; s += d * d } return Math.sqrt(s) };
+const MATCH = .48;
+function waitVideo(v, ms = 6000) { return withTimeout(new Promise(r => { if (v.readyState >= 2 && v.videoWidth) return r(); v.addEventListener('loadeddata', () => r(), { once: true }) }), ms, 'la caméra ne démarre pas') }
+function stopMainCam() { const s = $('#cam').srcObject; s?.getTracks().forEach(t => t.stop()); $('#cam').srcObject = null; camOn = false }
 
 window.openFace = async () => {
   const has = await rpc('pd_has_face', { p_key: KEY });
   sheet(`<div class="sh-h"><div><div class="k">Scan dresseur</div><h2>Ton visage</h2></div><button class="x" onclick="openMe()">‹</button></div>
-  <div class="pn"><p style="font-size:14px;line-height:1.5">Si tu l'actives, les potes de la bande pourront te scanner avec leur caméra et voir ta carte de dresseur s'afficher en AR au-dessus de toi.</p>
-  <p style="font-size:12px;color:var(--mut);line-height:1.5;margin-top:8px">• On ne garde aucune photo : juste une empreinte de 128 nombres calculée sur ton tel.<br>• Seuls les membres actifs de la bande peuvent s'en servir, pour te reconnaître.<br>• Tu peux la supprimer quand tu veux, ici.<br>• Les gens qui ne sont pas dans la bande ne sont jamais reconnus.</p></div>
-  ${has ? `<div class="pn"><b style="color:var(--g2)">✓ Ton visage est enregistré</b></div><div style="padding:0 16px;display:grid;gap:10px"><button class="btn" onclick="enrollFace()">Refaire l'enregistrement</button><button class="btn red" onclick="delFace()">Supprimer mon visage</button></div>`
-      : `<div style="padding:0 16px"><button class="btn" onclick="enrollFace()">J'accepte, enregistrer mon visage</button></div>`}`);
+  <div class="pn"><p style="font-size:14px;line-height:1.5">Si tu l'actives, les potes de ta bande pourront te scanner avec leur caméra et voir ta carte de dresseur s'afficher en AR au-dessus de toi.</p>
+  <p style="font-size:12px;color:var(--mut);line-height:1.5;margin-top:8px">• Aucune photo gardée : juste une empreinte de 128 nombres calculée sur le tel.<br>• Seuls tes potes (bande) peuvent s'en servir, pour te reconnaître.<br>• Tu peux la supprimer quand tu veux, ici.<br>• Ça se fait sur TON compte : chacun enregistre son propre visage. Un pote peut tenir le tel (caméra arrière) mais c'est toi qui valides.</p></div>
+  ${has ? `<div class="pn"><b style="color:var(--g2)">✓ Ton visage est enregistré</b></div>` : ''}
+  <div style="padding:0 16px;display:grid;gap:10px"><button class="btn" onclick="enrollFace('user')">${has ? 'Refaire' : 'J\'accepte'} : selfie (caméra avant)</button><button class="btn ghost" onclick="enrollFace('environment')">Un pote me filme (caméra arrière)</button>${has ? '<button class="btn red" onclick="delFace()">Supprimer mon visage</button>' : ''}</div>`);
 };
 window.delFace = async () => { await rpc('pd_face_delete', { p_key: KEY }); toast('Visage supprimé ✓'); openFace() };
-window.enrollFace = async () => {
-  sheet(`<div class="sh-h"><div><div class="k">Scan dresseur</div><h2>Regarde l'écran</h2></div><button class="x" onclick="stopSelfie();openFace()">✕</button></div>
-  <div style="position:relative;margin:0 16px;border-radius:20px;overflow:hidden;border:1px solid var(--gold);aspect-ratio:3/4"><video id="selfie" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1)"></video><div id="fst" style="position:absolute;left:0;right:0;bottom:12px;text-align:center;font-weight:800;text-shadow:0 1px 6px #000">Préparation…</div></div>`);
+const STEPS = ['Regarde droit vers l\'écran', 'Tourne un peu la tête à gauche', 'Un peu à droite', 'Lève légèrement le menton', 'Encore une, de face'];
+window.enrollFace = async (facing = 'user') => {
+  stopMainCam();
+  sheet(`<div class="sh-h"><div><div class="k">Scan dresseur</div><h2>Enregistrement</h2></div><button class="x" onclick="stopSelfie();openFace()">✕</button></div>
+  <div style="position:relative;margin:0 16px;border-radius:20px;overflow:hidden;border:1px solid var(--gold);aspect-ratio:3/4;background:#000"><video id="selfie" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;${facing === 'user' ? 'transform:scaleX(-1)' : ''}"></video>
+  <div id="fov" style="position:absolute;left:18%;right:18%;top:14%;bottom:24%;border:2px dashed #f6e27a88;border-radius:50%"></div>
+  <div id="fst" style="position:absolute;left:0;right:0;bottom:12px;text-align:center;font-weight:800;text-shadow:0 1px 6px #000;padding:0 12px">Chargement du scan…</div></div>
+  <div style="display:flex;gap:6px;justify-content:center;margin:12px 0" id="fdots">${STEPS.map(() => '<i style="width:12px;height:12px;border-radius:50%;background:#333;display:block"></i>').join('')}</div>
+  <div style="padding:0 16px"><button class="btn ghost" onclick="stopSelfie();enrollFace('${facing === 'user' ? 'environment' : 'user'}')">↺ Changer de caméra</button></div>`);
+  const st = m => { const e = $('#fst'); if (e) e.textContent = m };
+  const fail = m => { stopSelfie(); sheet(`<div class="sh-h"><div><div class="k">Scan dresseur</div><h2>Oups</h2></div><button class="x" onclick="openFace()">‹</button></div><div class="pn"><p>${esc(m)}</p></div><div style="padding:0 16px;display:grid;gap:10px"><button class="btn" onclick="enrollFace('${facing}')">Réessayer</button><button class="btn ghost" onclick="openFace()">Retour</button></div>`) };
   try {
-    const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false }); const v = $("#selfie"); v.srcObject = st; await v.play().catch(() => { }); await sleep(400); window._selfie = st;
-    await loadFA(); const got = [];
-    for (let t = 0; t < 40 && got.length < 5; t++) {
-      $('#fst').textContent = `Bouge un peu la tête… ${got.length}/5`;
-      const r = await FA.detectSingleFace(v, FOPT()).withFaceLandmarks(true).withFaceDescriptor(); if (r) got.push(r.descriptor); await sleep(250);
+    const [stream] = await Promise.all([
+      withTimeout(navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }), 10000, 'Caméra refusée ou occupée. Autorise la caméra dans Safari.'),
+      withTimeout(loadFA(), TEST ? 120000 : 45000, 'Le scan met trop de temps à charger. Vérifie ta connexion.')]);
+    window._selfie = stream; const v = $('#selfie'); if (!v) return stopSelfie();
+    v.srcObject = stream; await v.play().catch(() => { }); await waitVideo(v);
+    const got = []; let step = 0, tries = 0;
+    while (step < STEPS.length) {
+      if (!window._selfie) return;
+      if (++tries > 90) throw new Error('Je n\'arrive pas à bien voir le visage. Mets-toi face à la lumière, à ~40 cm.');
+      st(`${STEPS[step]}…`);
+      const r = await withTimeout(FA.detectSingleFace(v, FOPT(416)).withFaceLandmarks(true).withFaceDescriptor(), 8000, 'Le téléphone rame, réessaie.').catch(e => { if (tries > 3) throw e; return null });
+      if (!r) { st(`${STEPS[step]} · cherche un visage…`); await sleep(200); continue }
+      const bw = r.detection.box.width / v.videoWidth;
+      if (bw < .2) { st('Rapproche-toi un peu'); await sleep(200); continue }
+      if (r.detection.score < .6) { st('Plus de lumière sur le visage'); await sleep(200); continue }
+      if (got.length && dist(r.descriptor, got[0]) > .6) { st('Une seule personne dans le cadre'); await sleep(300); continue }
+      got.push(Array.from(r.descriptor)); const d = $('#fdots')?.children[step]; if (d) d.style.background = 'var(--g2)'; navigator.vibrate?.(25);
+      step++; st('✓ Visage trouvé'); await sleep(650);
     }
-    stopSelfie(); if (got.length < 3) { toast('Visage pas assez net, réessaie à la lumière'); return openFace() }
+    stopSelfie(); st('Enregistrement…');
     const avg = Array.from({ length: 128 }, (_, i) => got.reduce((a, d) => a + d[i], 0) / got.length);
-    await rpc('pd_face_enroll', { p_key: KEY, p_descr: avg }); toast('Visage enregistré ✓'); openFace();
-  } catch (e) { console.warn('enroll', e, e.stack); stopSelfie(); toast('Caméra avant indisponible'); openFace() }
+    await withTimeout(rpc('pd_face_enroll', { p_key: KEY, p_descr: avg }), 10000, 'Connexion impossible, réessaie.');
+    faceCache = null; toast('Visage enregistré ✓'); openFace();
+  } catch (e) { console.warn('enroll', e); fail(e.message || 'Erreur inconnue') }
 };
-window.stopSelfie = () => { window._selfie?.getTracks().forEach(t => t.stop()); window._selfie = null };
+window.stopSelfie = () => { window._selfie?.getTracks().forEach(t => t.stop()); window._selfie = null; const v = $('#selfie'); if (v) v.srcObject = null };
 
 let scanLoop = 0;
 window.scanTrainer = async () => {
   sheet(null); clearWorld(); await startCam(); banner('SCAN DRESSEUR', 'Vise un pote de la bande');
   const known = (await rpc('pd_faces', { p_key: KEY })).filter(k => !k.me);
-  await loadFA(); const v = window.__scanImg || $('#cam'), layer = document.createElement('div'); layer.id = 'tscan'; document.body.appendChild(layer);
+  try { await withTimeout(loadFA(), TEST ? 120000 : 45000, 'Le scan met trop de temps à charger') } catch (e) { banner(null); return toast(esc(e.message)) }
+  const v = window.__scanImg || $('#cam'), layer = document.createElement('div'); layer.id = 'tscan'; document.body.appendChild(layer);
   setUI(`<button class="btn ghost" onclick="stopScanTrainer()">Terminer le scan</button>`);
   const id = ++scanLoop;
   while (id === scanLoop) {
     let res = [];
-    try { res = await FA.detectAllFaces(v, FOPT()).withFaceLandmarks(true).withFaceDescriptors() } catch { }
+    try { res = await withTimeout(FA.detectAllFaces(v, FOPT(416)).withFaceLandmarks(true).withFaceDescriptors(), 6000, 'slow') } catch { }
     if (id !== scanLoop) break;
     const vw = v.videoWidth || v.naturalWidth || 1, vh = v.videoHeight || v.naturalHeight || 1, k = Math.max(innerWidth / vw, innerHeight / vh), ox = (innerWidth - vw * k) / 2, oy = (innerHeight - vh * k) / 2;
+    banner('SCAN DRESSEUR', res.length ? (res.length > 1 ? `${res.length} visages trouvés` : 'Visage trouvé') : 'Cherche un visage…');
     layer.innerHTML = res.map(r => {
-      let best = null, bd = .5; for (const t of known) { const d = dist(r.descriptor, t.descr); if (d < bd) { bd = d; best = t } }
+      let best = null, bd = MATCH; for (const t of known) { const d = dist(r.descriptor, t.descr); if (d < bd) { bd = d; best = t } }
       const b = r.detection.box, x = ox + (b.x + b.width / 2) * k, y = oy + b.y * k, w = b.width * k;
       if (!best) return `<div class="tface no" style="left:${x - w / 2}px;top:${y}px;width:${w}px;height:${b.height * k}px"><span>Pas dans le Dex</span></div>`;
       return `<div class="tface ok" style="left:${x - w / 2}px;top:${y}px;width:${w}px;height:${b.height * k}px"></div>
