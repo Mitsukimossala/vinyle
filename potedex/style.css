@@ -170,3 +170,4 @@ h2{background:var(--goldg);-webkit-background-clip:text;background-clip:text;col
 .lockbox span{position:absolute;left:50%;top:-30px;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(90deg,#d4af37,#f6e27a);color:#1a1405;font:800 12px Manrope,sans-serif;letter-spacing:1.5px;padding:4px 10px;border-radius:8px}
 @keyframes lockin{from{transform:scale(1.6);opacity:0}}
 .ring,.spot .mote{display:none!important}
+.dock .dk i{width:46px;height:46px;font-size:20px}.dock .dk{font-size:10px;letter-spacing:.2px}

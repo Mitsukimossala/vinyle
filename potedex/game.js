@@ -1,3 +1,4 @@
+import { initMap } from './map.js';
 import { initCombat } from './combat.js';
 import { initRaids } from './raids.js';
 import { initTrades } from './echanges.js';
@@ -172,11 +173,11 @@ function pickStarter(sp) {
 function screenMain() {
   if (!camOn) startCam();
   clearWorld(); banner(null); sheet(null); startCam();
-  startGeo(); setTimeout(pollSpots, 300); window.RAIDS?.onMain();
+  startGeo(); setTimeout(pollSpots, 300); window.RAIDS?.onMain(); window.MAP?.onMain();
   setUI(`<div class="spotbar" id="spotbar"></div><div class="bx" style="text-align:center;font-size:12.5px;margin-bottom:14px">Vise un objet (canette, plante, vélo, chat…) et lance un scan pour révéler le Mal caché.</div>
   <div class="dock"><button class="dk" onclick="openCollection()"><i>🃏</i>Collection</button><button class="dk" onclick="openBande()"><i>👥</i>Bande</button>
   <button class="dk big" onclick="scan()"><i><img src="img/poteorb.webp"></i>SCANNER</button>
-  <button class="dk" onclick="openBattle()"><i>⚔️</i>Combat</button><button class="dk" onclick="openMe()"><i>🪪</i>Carte</button></div>`);
+  <button class="dk" onclick="openBattle()"><i>⚔️</i>Combat</button><button class="dk" onclick="openMap()"><i>🗺️</i>Carte</button><button class="dk" onclick="openMe()"><i>🪪</i>Profil</button></div>`);
 }
 
 
@@ -640,6 +641,7 @@ async function boot() {
     return;
   }
   screenMain();
+  if (!window.MAP) try { window.MAP = initMap({ rpc, key: () => KEY, me: () => ME, toast, esc, encounter, SPECIES, TYPES, RARITY, img, EVO }) } catch (e) { console.warn('map', e) }
   if (!window.__cd) { window.__cd = 1;
     initCombat({ rpc, key: () => KEY, me: () => ME, toast, esc, img, SPECIES, isMain: () => !!document.querySelector('#spotbar'),
       launchBattle: async opp => { await refresh(); const mine = (ME.catches.find(c => c.starter) || ME.catches[0]).id; window._oppList = [opp]; startBattle(mine, 0, 0) } });
