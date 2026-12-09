@@ -1046,11 +1046,12 @@ function demo(){render({is_playing:true,progress_ms:84000,device:{name:"iPhone"}
 (function(){const V=[["/","Vinyle"],["/free/","Vinyle gratuit"],["/cassette/","Cassette"],["/cassette/free/","Cassette gratuite"]];
 const here=()=>{const p=location.pathname.replace(/index\.html$/,"");return p.startsWith("/cassette/free")?"/cassette/free/":p.startsWith("/cassette")?"/cassette/":p.startsWith("/free")?"/free/":"/"};
 function add(){const S=document.getElementById("set");if(!S||S.querySelector("#lecRow")||!S.querySelector(".row"))return;const r=document.createElement("div");r.className="row";r.id="lecRow";
- r.innerHTML='<b>Lecteur</b><div class="opts">'+V.map(([u,l])=>`<button data-lec="${u}" class="${here()===u?"sel":""}">${l}</button>`).join("")+"</div>";
+ const fr=here().includes("free");r.innerHTML='<b>Lecteur</b><div class="opts">'+V.filter(([u])=>u.includes("free")===fr).map(([u,l])=>`<button data-lec="${u}" class="${here()===u?"sel":""}">${l}</button>`).join("")+"</div>";
  const f=S.querySelector(".row");f.parentNode.insertBefore(r,f);
  r.addEventListener("click",e=>{const b=e.target.closest("[data-lec]");if(!b)return;e.stopPropagation();const u=b.dataset.lec;if(u===here())return;location.href=u+location.search.replace(/([?&])code=[^&]*&?/,"$1")})}
 function free(){const g=document.getElementById("goLocal");if(!g||document.getElementById("goFree")||here().includes("free"))return;const a=document.createElement("button");a.id="goFree";a.className=g.className;a.style.cssText="display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.15;margin-top:10px;background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)";a.innerHTML='Écouter sans Spotify<small style="font-size:12px;font-weight:400;opacity:.6">reste dans le navigateur</small>';a.onclick=e=>{e.preventDefault();location.href=here()==="/cassette/"?"/cassette/free/":"/free/"};g.after(a)}
 new MutationObserver(()=>{add();free()}).observe(document.documentElement,{childList:true,subtree:true});document.addEventListener("DOMContentLoaded",add)})();</script>
+
 
 </body>
 </html>
