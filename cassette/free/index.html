@@ -1741,8 +1741,8 @@ html.wsc.s3 #wvu{display:flex;gap:8px;align-items:center}
 #wvu .lb{display:flex;flex-direction:column;gap:5px;line-height:11px}#wvu .vu{font-size:12px;letter-spacing:1px;color:#ffb24a;text-shadow:0 0 6px #ff9a2a}
 </style>
 <script>/* Scènes walkman : Classique / Bureau cosy / Vu du dessus / Bois années 80 */
-(function(){const SC=[["classique","Classique"],["cosy","Bureau cosy"],["dessus","Vu du dessus"],["bois80","Bois années 80"]];
-const IMG={cosy:"/cassette/sc1.jpg",dessus:"/cassette/sc2.jpg",bois80:"/cassette/sc3.jpg"};
+(function(){const SC=[["bois80","Bois années 80"],["classique","Classique"]];
+const IMG={bois80:"/cassette/sc3.jpg"};
 const get=()=>{const v=localStorage.getItem("wsc");return SC.some(s=>s[0]===v)?v:"bois80"};
 const W=document.createElement("div");W.id="wsc";const VU=document.createElement("div");VU.id="wvu";
 const N=26;VU.innerHTML='<div class="lb"><span>L</span><span>R</span></div><div class="ch">'+[0,1].map(()=>'<div class="ln">'+Array.from({length:N},(_,i)=>`<b class="${i>=N-4?"hot0":""}"></b>`).join("")+"</div>").join("")+'</div><span class="vu">VU</span>';
