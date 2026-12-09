@@ -6,7 +6,7 @@
    Besoins côté game.js : window.startBattle (déjà global) et window.encounter = encounter (1 ligne).
    Carte : window.PD_MAP?.setMarkers('histoire', markers) si le module carte est là,
            + événement window 'pd:story-markers' + window.PD_STORY.markers(). */
-import { CAST, CHAPTERS, LAST, BADGES, KINDS, rng, champName } from './story_data.js';
+import { champImg, CAST, CHAPTERS, LAST, BADGES, KINDS, rng, champName } from './story_data.js';
 
 let C, S = null, pos = null, geoId = null, heading = null, chipT = null, beacon = null, busy = false;
 const $ = s => document.querySelector(s);
@@ -164,7 +164,7 @@ async function openStory() {
   else act = `<button class="btn ghost" onclick="closeSheet()">Y aller · ${d != null ? fmtD(d) : 'active ta position'}</button>`;
   const lockLeague = c.league && S.badges.length < 6;
   C.sheet(`<div class="sh-h"><div><div class="k">Mode Histoire · Acte ${c.act === 1 ? 'I · Ton quartier' : 'II · Paris'}</div><h2>Ch. ${n + 1} · ${C.esc(chTitle(n))}</h2></div><button class="x" onclick="closeSheet()">✕</button></div>
-  <div class="pn st-cur"><img class="st-face" src="${CAST[c.arena || c.league ? 'champ' : (c.intro?.[0]?.[0] || 'nera')].img}">
+  <div class="pn st-cur"><img class="st-face" src="${c.arena || c.league ? champImg(S.seed, n, c) : CAST[c.intro?.[0]?.[0] || 'nera'].img}">
     <div><div class="lb">Objectif</div><b>${C.esc(fill(c.goal, n))}</b>
     <div class="st-pl">${p ? `📍 ${C.esc(p.name)}${d != null ? ` · ${fmtD(d)}` : ''}` : '📍 Où tu veux'}</div>
     ${c.fight ? `<div class="st-pl">⚔️ ${c.fight.length} combat${c.fight.length > 1 ? 's' : ''} · Niv. ${c.fight[0].lvl}${c.fight.length > 1 ? '–' + c.fight[c.fight.length - 1].lvl : ''}</div>` : ''}
@@ -313,7 +313,7 @@ async function say(lines, n = S?.chapter ?? 0) {
     if (w !== who) {
       if (holo) { holo.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' }); await C.sleep(250); C.unanchor(holo) }
       const el = document.createElement('div'); el.className = 'cr st-char ' + (w === 'nera' || w === 'lumo' ? 'st-holo' : w === 'baron' || w === 'sbire' ? 'st-grey' : 'st-champ');
-      el.innerHTML = `<img class="bob" src="${CAST[w].img}"><div class="sh"></div>${w === 'nera' ? '<div class="st-scan"></div>' : ''}`;
+      el.innerHTML = `<img class="bob" src="${w === 'champ' ? champImg(S.seed, n, CHAPTERS[n]) : CAST[w].img}"><div class="sh"></div>${w === 'nera' ? '<div class="st-scan"></div>' : ''}`;
       holo = C.anchor(el, w === 'lumo' ? { d: 2.2, h: .7 } : { d: 3.4, h: 1.75 }); who = w;
       el.animate([{ opacity: 0, filter: 'brightness(3)' }, { opacity: 1, filter: 'brightness(1)' }], { duration: 500 });
     }

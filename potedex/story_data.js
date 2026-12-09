@@ -137,4 +137,11 @@ export const LAST = CHAPTERS.length; // 13 = fini
 
 // Petit hasard déterministe (même graine = même aventure)
 export function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296 }
+const slug = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// Portrait unique par champion (Arènes locales via champName, Paris via c.champ, Ligue = Conseil)
+export function champImg(seed, n, c) {
+  if (c?.league) return 'img/st_conseil.webp';
+  const nm = c?.champ ? c.champ.split(/[ ,]/)[0] : champName(seed, n);
+  return `img/st_${slug(nm)}.webp`;
+}
 export function champName(seed, n) { return CHAMP_NAMES[(seed + n * 7) % CHAMP_NAMES.length] }

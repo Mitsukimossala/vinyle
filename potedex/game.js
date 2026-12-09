@@ -2,6 +2,7 @@ import { initCards } from './cards.js';
 import { initStory } from './histoire.js';
 import { initMap } from './map.js';
 import { initCombat } from './combat.js';
+import { initPvp } from './pvp.js';
 import { initRaids } from './raids.js';
 import { initTrades } from './echanges.js';
 import { loadMobileNet, classifyExtra, fromExtra, EXTRA_OBJECTS } from './extra.js';
@@ -518,7 +519,7 @@ window.openBande = async () => {
   ${fr.outgoing.map(o => `<div style="font-size:12px;color:var(--mut);margin-top:6px">En attente : ${esc(o.name)}</div>`).join('')}</div>`;
   sheet(`<div class="sh-h"><div><div class="k">PoteDex</div><h2>La bande</h2></div><button class="x" onclick="closeSheet()">✕</button></div>
   <div style="padding:0 16px 6px"><div class="row"><button class="btn" onclick="scanTrainer()">👁 Scanner</button><button class="btn" onclick="openTrade()">🔁 Échanger</button></div><button class="btn ghost" style="margin-top:10px" onclick="openRaids()">🐉 Raids</button></div>
-  <div class="pn list">${opp.map(o => `<div class="it pc-click" onclick="openCard('${o.id}')">${window.CARDS ? CARDS.avatar(o.id, o.name, 44) : ''}<div style="flex:1"><b>${esc(o.name)}</b><div style="font-size:12px;color:var(--mut)">Niv. ${lvlOf(o.xp)} · ${o.team.length} Mal(s)</div></div><button class="x" onclick="event.stopPropagation();blockUser('${o.id}','${esc(o.name)}')">⋯</button></div>`).join('') || '<p style="color:var(--mut);font-size:13px">Pas encore de potes. Échange vos codes !</p>'}</div>${frh}${adm}`);
+  <div class="pn list">${opp.map(o => `<div class="it pc-click" onclick="openCard('${o.id}')">${window.CARDS ? CARDS.avatar(o.id, o.name, 44) : ''}<div style="flex:1"><b>${esc(o.name)}</b><div style="font-size:12px;color:var(--mut)">Niv. ${lvlOf(o.xp)} · ${o.team.length} Mal(s)</div></div><button class="x" title="Duel en direct" style="color:var(--gold)" onclick="event.stopPropagation();sheet(null);pvpInvite('${o.id}','${esc(o.name)}')">⚔️</button><button class="x" onclick="event.stopPropagation();blockUser('${o.id}','${esc(o.name)}')">⋯</button></div>`).join('') || '<p style="color:var(--mut);font-size:13px">Pas encore de potes. Échange vos codes !</p>'}</div>${frh}${adm}`);
 };
 window.addFriend = async () => { try { const r = await rpc('pd_friend_add', { p_key: KEY, p_code: $('#frc').value }); toast(r === 'accepted' ? 'Vous êtes potes ✓' : 'Demande envoyée ✓'); openBande() } catch (e) { toast(esc(e.message)) } };
 window.frAns = async (id, ok) => { await rpc('pd_friend_answer', { p_key: KEY, p_id: id, p_ok: ok }); openBande() };
@@ -643,7 +644,7 @@ window.openBattle = async (mineId) => {
   sheet(`<div class="sh-h"><div><div class="k">Combat AR</div><h2>Choisis ton duel</h2></div><button class="x" onclick="closeSheet()">✕</button></div>
   <div class="pn"><div class="lb">Ton Mal</div><div style="display:flex;gap:8px;overflow-x:auto">${ME.catches.map(c => `<button class="cc ${c.id === mine ? 'r5b' : ''}" style="flex:none;width:96px;color:var(--fg)" onclick="openBattle('${c.id}')"><img src="${img(c.species)}" style="height:60px"><div style="font-size:11px;font-weight:800">${esc(c.nickname || SPECIES[c.species].name)}<br>Niv. ${c.level}</div></button>`).join('')}</div></div>
   <div class="pn list"><div class="lb">Adversaire</div>${list.map((o, i) => o.team.map((c, j) => `<div class="it" onclick="startBattle('${mine}',${i},${j})"><img src="${img(c.species)}"><div style="flex:1"><b>${esc(c.nickname || SPECIES[c.species].name)}</b> <span style="font-size:12px;color:var(--mut)">Niv. ${c.level}</span><div style="font-size:12px;color:var(--mut)">${esc(o.name)}</div></div><span class="tp r5">⚔️</span></div>`).join('')).join('')}</div>
-  <p style="font-size:12px;color:var(--mut);padding:0 20px">Le combat se joue en AR. Le Mal adverse est joué par l'IA avec ses vraies stats. Duel en direct avec un pote : bientôt.</p>`);
+  <p style="font-size:12px;color:var(--mut);padding:0 20px">Le combat se joue en AR. Le Mal adverse est joué par l'IA avec ses vraies stats. Duel en direct avec un pote : bouton ⚔️ dans ta Bande.</p>`);
   window._oppList = list;
 };
 window.startBattle = async (mineId, i, j) => {
@@ -711,6 +712,7 @@ async function boot() {
   }
   screenMain();
   if (!window.MAP) try { window.MAP = initMap({ rpc, key: () => KEY, me: () => ME, toast, esc, encounter, SPECIES, TYPES, RARITY, img, EVO }); window.MAP.onMain?.() } catch (e) { console.warn('map', e) }
+  if (!window.PVP) window.PVP = initPvp({ rpc, key: () => KEY, me: () => ME, esc, img, SPECIES, TYPES, sheet, toast, setUI, banner, sleep, burst, flash, floatText, screenShake, moveName, center, creatureEl, anchor, clearWorld, startCam, askMotion, refresh, screenMain, W, H });
   if (!window.CARDS) { window.CARDS = initCards({ rpc, key: () => KEY, me: () => ME, esc, img, SPECIES, TYPES, RARITY, sheet, toast, refresh }); window.CARDS.photos() }
   if (!window.__cd) { window.__cd = 1;
     initCombat({ rpc, key: () => KEY, me: () => ME, toast, esc, img, SPECIES, isMain: () => !!document.querySelector('#spotbar'),
