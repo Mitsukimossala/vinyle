@@ -1,3 +1,4 @@
+import { initCards } from './cards.js';
 import { initStory } from './histoire.js';
 import { initMap } from './map.js';
 import { initCombat } from './combat.js';
@@ -287,10 +288,11 @@ async function scanFaces(getSrc, frames = 1) {
     }
     const ok = Object.values(votes); if (!ok.length) return false;
     const vw = src.videoWidth || src.naturalWidth || 1, vh = src.videoHeight || src.naturalHeight || 1, k = Math.max(innerWidth / vw, innerHeight / vh), ox = (innerWidth - vw * k) / 2, oy = (innerHeight - vh * k) / 2;
+    await window.CARDS?.photos();
     let html = '';
     for (const v of ok) {
       const best = v.t, b = last[best.id].detection.box, x = ox + (b.x + b.width / 2) * k, y = oy + b.y * k, w = b.width * k;
-      html += `<div class="tface ok" style="left:${x - w / 2}px;top:${y}px;width:${w}px;height:${b.height * k}px"></div><div class="tcard" onclick="window.openCard?.('${best.id}')" style="pointer-events:auto;left:${Math.min(innerWidth - 230, Math.max(10, x - 110))}px;top:${Math.max(70, y - 150)}px"><div class="k">${best.friend ? 'Ta bande' : 'Dresseur'} · ${Math.round((1 - v.d) * 100)}%</div><b>${esc(best.name)}</b><div class="tm">Niv. ${lvlOf(best.xp)} · ${best.mals} Mals · ${best.wins} victoires</div><div class="tt">${best.team.map(c => `<img src="${img(c.species)}">`).join('')}</div>${best.friend ? '' : `<button class="btn ghost" style="margin-top:8px;padding:6px;font-size:11px" onclick="event.stopPropagation();blockUser('${best.id}','${esc(best.name).replace(/'/g, '')}')">Bloquer / signaler</button>`}</div>`;
+      html += `<div class="tface ok" style="left:${x - w / 2}px;top:${y}px;width:${w}px;height:${b.height * k}px"></div><div style="position:absolute;left:${Math.min(innerWidth - 260, Math.max(10, x - 125))}px;top:${Math.max(70, y - 130)}px">${window.CARDS ? CARDS.compact(best) : ''}</div>`;
     }
     $('#tscan')?.remove(); const layer = document.createElement('div'); layer.id = 'tscan'; layer.innerHTML = html; document.body.appendChild(layer);
     flash('#f6e27a'); navigator.vibrate?.([40, 30, 80]);
@@ -480,9 +482,10 @@ window.evolve = async id => {
 window.openMe = async () => {
   await refresh(); const L = lvlOf(ME.xp), st = ME.catches.find(c => c.starter);
   sheet(`<div class="sh-h"><div><div class="k">Carte de dresseur</div><h2>${esc(ME.name)}</h2></div><button class="x" onclick="closeSheet()">✕</button></div>
-  <div style="margin:0 16px" class="cc r5b"><div class="row" style="justify-content:space-between"><span style="letter-spacing:4px;font-weight:300">POTEDEX</span><span style="width:38px;height:28px;border-radius:6px;background:linear-gradient(135deg,var(--g2),var(--g3))"></span></div>
+  <div style="margin:0 16px" class="cc r5b" onclick="openCard()"><div class="row" style="justify-content:space-between"><span style="letter-spacing:4px;font-weight:300">POTEDEX</span><span style="width:38px;height:28px;border-radius:6px;background:linear-gradient(135deg,var(--g2),var(--g3))"></span></div>
   <div class="row" style="margin-top:14px;align-items:flex-end">${st ? `<img src="${img(st.species)}" style="width:96px;height:96px;object-fit:contain">` : ''}<div><div class="k">Dresseur</div><div style="font-size:28px;font-weight:800;background:linear-gradient(90deg,var(--g2),var(--gold),#fff3c4);-webkit-background-clip:text;background-clip:text;color:transparent">${esc(ME.name.toUpperCase())}</div><div style="color:var(--gold)">${'★'.repeat(Math.min(5, 1 + Math.floor(ME.wins / 5)))}</div></div></div>
   <div class="row" style="justify-content:space-between;margin-top:12px;font-family:Menlo,monospace;letter-spacing:2px;font-size:12px;opacity:.85"><span>NIV. ${L}</span><span>${ME.catches.length} MALS</span><span>${ME.wins} VICTOIRES</span></div></div>
+  <div style="padding:12px 16px 0"><button class="btn" onclick="openCard()">✦ Ma fiche dresseur</button></div>
   <div class="pn"><div class="tgl"><span>Combat détecté : être repérable par la bande à ~50 m (position jamais affichée)</span><button class="sw ${ME.loc_share ? 'on' : ''}" onclick="toggleLoc(this)"></button></div><p style="font-size:12px;color:var(--mut)">Un bip quand un pote est dans le coin. Ta position n'est partagée qu'avec celui dont tu acceptes le défi, 15 min max.</p></div>
   <div class="pn"><div class="tgl"><span>Visible par les autres dresseurs (hors bande)</span>${ME.minor ? '<span style="font-size:12px;color:var(--mut)">18 ans +</span>' : `<button class="sw ${ME.public ? 'on' : ''}" onclick="togglePublic(this)"></button>`}</div><p style="font-size:12px;color:var(--mut)">${ME.minor ? 'Avant 18 ans, seule ta bande peut te voir et te défier.' : 'Désactivé par défaut. Si activé, les dresseurs qui l\'ont aussi activé peuvent te détecter à ~50 m (jamais ta position) et te défier.'}</p></div>
   <div class="pn"><div class="tgl"><span>👁 Scan dresseur : être reconnu par la bande</span><button class="x" style="width:auto;padding:0 12px;border-radius:12px" onclick="openFace()">Régler</button></div></div>
@@ -497,7 +500,7 @@ window.leave = async () => { if (ME.is_admin) return toast('Tu es l\'admin : tu 
 
 /* ---- Bande (admin invites) ---- */
 window.openBande = async () => {
-  const opp = await rpc('pd_opponents', { p_key: KEY }); let adm = '';
+  const opp = await rpc('pd_opponents', { p_key: KEY }); await window.CARDS?.photos(); let adm = '';
   if (ME.is_admin) {
     const all = await rpc('pd_admin_list', { p_key: KEY });
     adm = `<div class="pn"><div class="lb">Admin · ajouter un pote</div><div class="row"><input type="text" id="invn" placeholder="Nom de dresseur" maxlength="20"><button class="btn" style="width:auto;padding:12px 16px" onclick="invite()">＋</button></div>
@@ -512,7 +515,7 @@ window.openBande = async () => {
   ${fr.outgoing.map(o => `<div style="font-size:12px;color:var(--mut);margin-top:6px">En attente : ${esc(o.name)}</div>`).join('')}</div>`;
   sheet(`<div class="sh-h"><div><div class="k">PoteDex</div><h2>La bande</h2></div><button class="x" onclick="closeSheet()">✕</button></div>
   <div style="padding:0 16px 6px"><div class="row"><button class="btn" onclick="scanTrainer()">👁 Scanner</button><button class="btn" onclick="openTrade()">🔁 Échanger</button></div><button class="btn ghost" style="margin-top:10px" onclick="openRaids()">🐉 Raids</button></div>
-  <div class="pn list">${opp.map(o => `<div class="it">${o.team[0] ? `<img src="${img(o.team[0].species)}">` : ''}<div style="flex:1"><b>${esc(o.name)}</b><div style="font-size:12px;color:var(--mut)">Niv. ${lvlOf(o.xp)} · ${o.team.length} Mal(s)</div></div><button class="x" onclick="blockUser('${o.id}','${esc(o.name)}')">⋯</button></div>`).join('') || '<p style="color:var(--mut);font-size:13px">Pas encore de potes. Échange vos codes !</p>'}</div>${frh}${adm}`);
+  <div class="pn list">${opp.map(o => `<div class="it pc-click" onclick="openCard('${o.id}')">${window.CARDS ? CARDS.avatar(o.id, o.name, 44) : ''}<div style="flex:1"><b>${esc(o.name)}</b><div style="font-size:12px;color:var(--mut)">Niv. ${lvlOf(o.xp)} · ${o.team.length} Mal(s)</div></div><button class="x" onclick="event.stopPropagation();blockUser('${o.id}','${esc(o.name)}')">⋯</button></div>`).join('') || '<p style="color:var(--mut);font-size:13px">Pas encore de potes. Échange vos codes !</p>'}</div>${frh}${adm}`);
 };
 window.addFriend = async () => { try { const r = await rpc('pd_friend_add', { p_key: KEY, p_code: $('#frc').value }); toast(r === 'accepted' ? 'Vous êtes potes ✓' : 'Demande envoyée ✓'); openBande() } catch (e) { toast(esc(e.message)) } };
 window.frAns = async (id, ok) => { await rpc('pd_friend_answer', { p_key: KEY, p_id: id, p_ok: ok }); openBande() };
@@ -604,7 +607,7 @@ window.stopSelfie = () => { window._selfie?.getTracks().forEach(t => t.stop()); 
 let scanLoop = 0;
 window.scanTrainer = async () => {
   sheet(null); clearWorld(); await startCam(); banner('SCAN DRESSEUR', 'Vise un pote de la bande');
-  const known = (await rpc('pd_faces', { p_key: KEY })).filter(k => !k.me);
+  const known = (await rpc('pd_faces', { p_key: KEY })).filter(k => !k.me); await window.CARDS?.photos();
   try { await withTimeout(loadFA(), TEST ? 120000 : 45000, 'Le scan met trop de temps à charger') } catch (e) { banner(null); return toast(esc(e.message)) }
   const v = window.__scanImg || $('#cam'), layer = document.createElement('div'); layer.id = 'tscan'; document.body.appendChild(layer);
   setUI(`<button class="btn ghost" onclick="stopScanTrainer()">Terminer le scan</button>`);
@@ -620,7 +623,7 @@ window.scanTrainer = async () => {
       const b = r.detection.box, x = ox + (b.x + b.width / 2) * k, y = oy + b.y * k, w = b.width * k;
       if (!best) return `<div class="tface no" style="left:${x - w / 2}px;top:${y}px;width:${w}px;height:${b.height * k}px"><span>Pas dans le Dex</span></div>`;
       return `<div class="tface ok" style="left:${x - w / 2}px;top:${y}px;width:${w}px;height:${b.height * k}px"></div>
-      <div class="tcard" style="left:${Math.min(innerWidth - 230, Math.max(10, x - 110))}px;top:${Math.max(70, y - 150)}px"><div class="k">Dresseur · ${Math.round((1 - bd) * 100)}%</div><b>${esc(best.name)}</b><div class="tm">Niv. ${lvlOf(best.xp)} · ${best.mals} Mals · ${best.wins} victoires</div><div class="tt">${best.team.map(c => `<img src="${img(c.species)}" title="${esc(c.nickname || SPECIES[c.species]?.name || '')}">`).join('')}</div></div>`;
+      <div style="position:absolute;left:${Math.min(innerWidth - 260, Math.max(10, x - 125))}px;top:${Math.max(70, y - 130)}px">${window.CARDS ? CARDS.compact(best) : ''}</div>`;
     }).join('');
     await sleep(350);
   }
@@ -703,6 +706,7 @@ async function boot() {
   }
   screenMain();
   if (!window.MAP) try { window.MAP = initMap({ rpc, key: () => KEY, me: () => ME, toast, esc, encounter, SPECIES, TYPES, RARITY, img, EVO }); window.MAP.onMain?.() } catch (e) { console.warn('map', e) }
+  if (!window.CARDS) { window.CARDS = initCards({ rpc, key: () => KEY, me: () => ME, esc, img, SPECIES, TYPES, RARITY, sheet, toast, refresh }); window.CARDS.photos() }
   if (!window.__cd) { window.__cd = 1;
     initCombat({ rpc, key: () => KEY, me: () => ME, toast, esc, img, SPECIES, isMain: () => !!document.querySelector('#spotbar'),
       launchBattle: async opp => { await refresh(); const mine = (ME.catches.find(c => c.starter) || ME.catches[0]).id; window._oppList = [opp]; startBattle(mine, 0, 0) } });
