@@ -59,3 +59,10 @@ export function statsOf(c) {
   return { pv: Math.round(((b.pv * 2 + (iv.pv || 0)) * L / 100 + L + 10) * rb), atk: f('atk'), def: f('def'), vit: f('vit') };
 }
 export const img = sp => `img/${sp}.webp`;
+// Permanent-object spots: deterministic Mal per (cell,label)
+export const PERMA = ['bench','potted plant','fire hydrant','stop sign','parking meter','traffic light','bicycle','chair','clock','dining table','couch','bed','refrigerator','tv','oven','sink','toilet','vase','bird','cat','dog'];
+export function spotSpecies(cell, label) {
+  let h = 2166136261; for (const ch of cell + '|' + label) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0 }
+  if (h % 200 === 0) return 'aurifex';
+  const fam = Object.keys(OBJ).find(k => OBJ[k].includes(label)); const p = POOL[fam]; return p[h % p.length];
+}

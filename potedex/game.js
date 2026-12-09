@@ -1,4 +1,4 @@
-import { SPECIES, STARTERS, TYPES, mult, fromObject, rollRarity, rollStats, statsOf, img, RARITY, FR } from './data.js';
+import { SPECIES, STARTERS, TYPES, mult, fromObject, rollRarity, rollStats, statsOf, img, RARITY, FR, PERMA, spotSpecies } from './data.js';
 
 /* ============ API (Supabase RPC, publishable key only) ============ */
 const SB = 'https://rbuxtuftbcmesobxdawz.supabase.co', PK = 'sb_publishable_d-A7OMACyAEkLOv_BYaWeA_DdKNUv3K';
@@ -39,21 +39,29 @@ async function askMotion() {
 }
 // An anchored thing: {el, yaw0, size, y0}. Rendered each frame relative to phone yaw/pitch.
 const anchors = new Set();
-function anchor(el, opts = {}) { const a = { el, yaw0: yaw + (opts.dyaw || 0), y: opts.y ?? .52, size: opts.size ?? .6 }; anchors.add(a); $('#world').append(el); place(a); return a }
+function anchor(el, opts = {}) { const a = { el, yaw0: yawS + (opts.dyaw || 0), d: opts.d ?? 1.25 / (opts.size ?? .6), h: opts.h ?? .75, flat: !!opts.flat }; anchors.add(a); $('#world').append(el); place(a); return a }
 function unanchor(a) { anchors.delete(a); a.el.remove() }
-function clearWorld() { anchors.forEach(unanchor) }
-const FOV = 75;
+function clearWorld() { anchors.forEach(unanchor); document.querySelectorAll('.arbtn').forEach(e => e.remove()) }
+// Virtual ground plane: phone ~1.35 m above the floor; things stand at distance d on a world-locked bearing.
+const HFOV = 50, VFOV = 64, CAMH = 1.35, D2R = Math.PI / 180;
+let yawS = 0, pitchS = 78;
 function place(a) {
-  let d = ((yaw - a.yaw0 + 540) % 360) - 180;
-  const px = W() / 2 - d * (W() / FOV);
-  const py = H() * a.y + (hasOri ? (pitch - 80) * (H() / 70) : 0);
-  const s = Math.min(W(), 420) * a.size;
-  Object.assign(a.el.style, { width: s + 'px', left: px - s / 2 + 'px', top: py - s + 'px' });
+  const d = ((yawS - a.yaw0 + 540) % 360) - 180;
+  const px = W() / 2 - d * (W() / HFOV);
+  const look = 90 - (hasOri ? pitchS : 78);               // degrees the camera looks below the horizon
+  const g = Math.atan(CAMH / a.d) / D2R;                  // angle of the ground point below horizon
+  const py = H() / 2 + (g - look) * (H() / VFOV);         // feet on the floor
+  const hp = Math.atan(a.h / a.d) / D2R * (H() / VFOV);   // apparent height in px, shrinks with distance
+  const s = Math.max(40, Math.min(W() * 1.1, hp));
+  Object.assign(a.el.style, { width: s + 'px', left: px - s / 2 + 'px', top: (a.flat ? py - s / 2 : py - s * .97) + 'px', zIndex: Math.round(100 - a.d * 10), visibility: Math.abs(d) > HFOV ? 'hidden' : 'visible' });
 }
-(function loop() { anchors.forEach(place); requestAnimationFrame(loop) })();
+(function loop() {
+  const dy = ((yaw - yawS + 540) % 360) - 180; yawS = (yawS + dy * .2 + 360) % 360; pitchS += (pitch - pitchS) * .2;  // low-pass: steady, world-locked
+  anchors.forEach(place); requestAnimationFrame(loop)
+})();
 
 function creatureEl(sp, label) {
-  const d = document.createElement('div'); d.className = 'cr pop';
+  const d = document.createElement('div'); d.className = 'cr'; d.animate([{ transform: 'scale(.3) rotate(-10deg)' }, { transform: 'scale(1)' }], { duration: 650, easing: 'cubic-bezier(.2,1.6,.4,1)' });
   d.innerHTML = `<div class="bob"><img src="${img(sp)}" alt=""></div><div class="sh"></div>${label ? `<div class="tag">${label}</div>` : ''}`;
   return d;
 }
@@ -88,6 +96,17 @@ function banner(t, sub) { document.querySelectorAll('.banner').forEach(b => b.re
 function sheet(html) { const s = $('#sheet'); if (html == null) { s.classList.add('hide'); s.innerHTML = ''; return } s.innerHTML = html; s.classList.remove('hide'); s.scrollTop = 0 }
 window.closeSheet = () => sheet(null);
 
+
+/* ============ Apple AR Quick Look: put the Mal on the real floor (ARKit) ============ */
+const QL = document.createElement('a').relList?.supports?.('ar');
+function arLink(sp, cta) {
+  const t = encodeURIComponent(SPECIES[sp].name), sub = encodeURIComponent(`${TYPES[SPECIES[sp].type].i} ${SPECIES[sp].type} · PoteDex`);
+  const href = `3d/${sp}.usdz#allowsContentScaling=1&checkoutTitle=${t}&checkoutSubtitle=${sub}${cta ? '&callToAction=' + encodeURIComponent(cta) : ''}`;
+  return QL ? `<a rel="ar" class="arbtn" id="arq" href="${href}"><img src="${img(sp)}" style="width:1px;height:1px;opacity:0">🧊 Voir en vrai</a>` : '';
+}
+// Quick Look's action button sends us back with this message
+function onQL(fn) { setTimeout(() => { const a = $('#arq'); if (a) a.addEventListener('message', e => { if (e.data === '_apple_ar_quicklook_button_tapped') fn() }, false) }, 0) }
+
 /* ============ Screens ============ */
 function screenNoKey() {
   setUI(''); $('#hud').innerHTML = '';
@@ -111,8 +130,8 @@ function screenConsent() {
 async function screenStarter() {
   await startCam(); clearWorld();
   banner('CHOISIS TON PARTENAIRE', 'Tourne-toi : 3 Mals t\'attendent. Touche celle que tu veux.');
-  const as = STARTERS.map((sp, i) => { const s = SPECIES[sp]; const el = creatureEl(sp, `${TYPES[s.type].i} ${s.name}`); el.style.animationDelay = i * .25 + 's'; const a = anchor(el, { dyaw: (i - 1) * 24, size: .3, y: .6 }); el.onclick = () => pickStarter(sp); return a });
-  if (!hasOri) as.forEach((a, i) => { a.yaw0 = yaw + (i - 1) * 24 });
+  const as = STARTERS.map((sp, i) => { const s = SPECIES[sp]; const el = creatureEl(sp, `${TYPES[s.type].i} ${s.name}`); el.style.animationDelay = i * .25 + 's'; const a = anchor(el, { dyaw: (i - 1) * 21, d: 3.6, h: .7 }); el.onclick = () => pickStarter(sp); return a });
+  if (!hasOri) as.forEach((a, i) => { a.yaw0 = yawS + (i - 1) * 21 });
   setUI(`<div class="bx" style="text-align:center;font-size:13px">Ton starter sera ton premier partenaire de combat. Choisis bien !</div>`);
 }
 function pickStarter(sp) {
@@ -136,10 +155,81 @@ function pickStarter(sp) {
 /* ---- Main AR ---- */
 function screenMain() {
   clearWorld(); banner(null); sheet(null); startCam();
-  setUI(`<div class="bx" style="text-align:center;font-size:12.5px;margin-bottom:14px">Vise un objet (canette, plante, vélo, chat…) et lance un scan pour révéler le Mal caché.</div>
+  /* énergie du lieu: off until tested */
+  setUI(`<div class="spotbar" id="spotbar"></div><div class="bx" style="text-align:center;font-size:12.5px;margin-bottom:14px">Vise un objet (canette, plante, vélo, chat…) et lance un scan pour révéler le Mal caché.</div>
   <div class="dock"><button class="dk" onclick="openCollection()"><i>🃏</i>Collection</button><button class="dk" onclick="openBande()"><i>👥</i>Bande</button>
   <button class="dk big" onclick="scan()"><i><img src="img/poteorb.webp"></i>SCANNER</button>
   <button class="dk" onclick="openBattle()"><i>⚔️</i>Combat</button><button class="dk" onclick="openMe()"><i>🪪</i>Carte</button></div>`);
+}
+
+
+/* ============ Énergie du lieu (permanent objects -> awakening spots) ============ */
+// Location stays on the phone: only a rounded ~28 m cell id is ever sent, with object labels (never images).
+let CELL = null, geoW = null, spots = [], spotAnchors = new Map(), passiveT = null;
+const cellOf = (la, ln) => `${Math.round(la * 4000)}:${Math.round(ln * 2600)}`;
+const around = c => { const [a, b] = c.split(':').map(Number); const o = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) o.push(`${a + i}:${b + j}`); return o };
+function startGeo() {
+  if (geoW !== null || !navigator.geolocation) return;
+  if (TEST && window.__cell) { CELL = window.__cell; geoW = 0; return }
+  geoW = navigator.geolocation.watchPosition(p => { const c = cellOf(p.coords.latitude, p.coords.longitude); if (c !== CELL) { CELL = c; pollSpots() } }, () => {}, { enableHighAccuracy: true, maximumAge: 15000 });
+}
+async function pollSpots() {
+  clearTimeout(pollSpots.t); pollSpots.t = setTimeout(pollSpots, 30000);
+  if (!CELL || !$('#spotbar')) return;
+  try { spots = await rpc('pd_spots', { p_key: KEY, p_cells: around(CELL) }) } catch { return }
+  renderSpots();
+}
+function renderSpots() {
+  const bar = $('#spotbar'); if (!bar) return;
+  const vis = spots.filter(s => s.state === 'charging' || (s.state === 'awake' && !s.caught));
+  bar.innerHTML = vis.slice(0, 4).map(s => s.state === 'awake'
+    ? `<div class="bx" style="border-color:var(--gold);color:var(--g2)" onclick="spotEncounter('${s.cell}','${s.label}')">✦ ${esc(FR[s.label] || s.label)} : lieu éveillé !</div>`
+    : `<div class="bx">⚡ Énergie du lieu · ${esc(FR[s.label] || s.label)} ${s.energy}/${s.need}<i style="width:${s.energy / s.need * 100}%"></i></div>`).join('');
+  // AR: an energy ring for the strongest charging spot in my cell, or the awakened Mal
+  const mine = spots.filter(s => s.cell === CELL);
+  const keep = new Set();
+  for (const s of mine) {
+    const id = s.cell + s.label; if (s.state === 'dormant' || (s.state === 'awake' && s.caught)) continue; keep.add(id);
+    let a = spotAnchors.get(id);
+    if (!a || a.state !== s.state) {
+      if (a) unanchor(a);
+      let el;
+      if (s.state === 'awake') { el = creatureEl(spotSpecies(s.cell, s.label), `✦ Lieu éveillé · ${esc(FR[s.label] || s.label)}`); el.onclick = () => spotEncounter(s.cell, s.label) }
+      else { el = document.createElement('div'); el.className = 'spot'; el.innerHTML = `<div class="ring"></div><div class="lbl"></div>` + Array.from({ length: 6 }, (_, i) => `<span class="mote" style="left:${15 + i * 13}%;top:40%;animation-delay:${i * .5}s"></span>`).join('') }
+      a = anchor(el, s.state === 'awake' ? { dyaw: (spotAnchors.size % 3 - 1) * 18, d: 3, h: .9 } : { dyaw: (spotAnchors.size % 3 - 1) * 18, d: 2.6, h: 1.1, flat: true }); a.state = s.state; spotAnchors.set(id, a);
+    }
+    if (s.state === 'charging') { a.el.style.setProperty('--p', Math.round(s.energy / s.need * 100)); a.el.querySelector('.lbl').textContent = `ÉNERGIE DU LIEU · ${(FR[s.label] || s.label).toUpperCase()} ${s.energy}/${s.need}` }
+  }
+  for (const [id, a] of spotAnchors) if (!keep.has(id)) { unanchor(a); spotAnchors.delete(id) }
+}
+window.spotEncounter = (cell, label) => {
+  const s = spots.find(x => x.cell === cell && x.label === label); if (!s) return;
+  spotAnchors.forEach(unanchor); spotAnchors.clear();
+  encounter(spotSpecies(cell, label), s.rarity || 2, 'spot', `spot:${cell}:${label}`);
+};
+async function logScan(labels) {
+  const L = [...new Set(labels.filter(l => PERMA.includes(l)))]; if (!L.length || !CELL) return null;
+  try {
+    const before = new Map(spots.map(s => [s.cell + s.label, s]));
+    const res = await rpc('pd_scan', { p_key: KEY, p_cell: CELL, p_labels: L });
+    for (const r of res) { const i = spots.findIndex(s => s.cell === r.cell && s.label === r.label); if (i >= 0) spots[i] = r; else spots.push(r) }
+    renderSpots();
+    for (const r of res) { const b = before.get(r.cell + r.label); if (b?.state === 'charging' && r.state !== 'charging') return r; if (r.energy > (b?.energy || 0) && r.state === 'charging') toast(`⚡ Énergie du lieu +1 · ${FR[r.label] || r.label} ${r.energy}/${r.need}`) }
+  } catch {}
+  return null;
+}
+// While the app is open on the main screen, the camera quietly feeds the spot energy (labels only, every 20 s).
+function passive() {
+  clearTimeout(passiveT); passiveT = setTimeout(passive, 20000);
+  if (!coco || scanning || !CELL || !$('#spotbar') || document.hidden) return;
+  coco.detect($('#cam'), 6, .5).then(p => logScan(p.map(x => x.class))).catch(() => {});
+}
+async function awaken(r) {
+  if (r.state === 'awake') {
+    flash('#f6e27a'); burst(W() / 2, H() * .6, 'gold', 90); navigator.vibrate?.([60, 40, 120]);
+    banner('LE LIEU S\'ÉVEILLE !', `Ce ${esc(FR[r.label] || r.label)} a accumulé assez d'énergie : un Mal apparaît`); await sleep(1800);
+    window.spotEncounter(r.cell, r.label);
+  } else { banner('LIEU STABILISÉ', `Ce ${esc(FR[r.label] || r.label)} est bien réel, mais aucun Mal ne s'y est réveillé cette fois.`); setTimeout(() => banner(null), 3000) }
 }
 
 /* ---- Object scan -> creature ---- */
@@ -152,11 +242,13 @@ window.scan = async () => {
   banner('SCAN EN COURS…', 'Garde l\'objet dans le cadre');
   try {
     await loadCoco();
-    let found = null;
+    let found = null, logged = false;
     for (let t = 0; t < 12 && !found; t++) {
       const v = $('#cam'); const src = TEST && window.__scanImg ? window.__scanImg : v;
       if (src.readyState === undefined || src.readyState >= 2) {
-        const preds = (await coco.detect(src, 6, .45)).filter(p => fromObject(p.class) !== null && p.class !== 'person');
+        const all = await coco.detect(src, 6, .45);
+        if (all.length && !logged) { logged = true; const aw = await logScan(all.map(p => p.class)); if (aw) { fr.remove(); return awaken(aw) } }
+        const preds = all.filter(p => fromObject(p.class) !== null && p.class !== 'person');
         if (preds.length) found = preds.sort((a, b) => b.score - a.score)[0];
       }
       if (!found) await sleep(400);
@@ -175,12 +267,14 @@ window.scan = async () => {
 let enc = null;
 function encounter(sp, rarity, source, spawnId) {
   clearWorld(); const s = SPECIES[sp];
-  const el = creatureEl(sp, `${TYPES[s.type].i} ${s.name} · ${RARITY[rarity]}`); const a = anchor(el, { size: .5, y: .62 });
+  const el = creatureEl(sp, `${TYPES[s.type].i} ${s.name} · ${RARITY[rarity]}`); const a = anchor(el, { d: 3, h: .9 });
   enc = { sp, rarity, source, spawnId, a, tries: 0 };
   banner(rarity >= 4 ? `✦ ${RARITY[rarity].toUpperCase()} ✦` : 'UN MAL APPARAÎT !', `${s.name} sauvage`);
   setUI(`<div class="dock"><button class="dk" onclick="screenMain()"><i>🏃</i>Fuir</button>
   <button class="dk big" id="throw"><i><img src="img/poteorb.webp"></i>LANCER</button><button class="dk" onclick="openCollection()"><i>🃏</i>Collection</button></div>`);
   $('#throw').onclick = throwOrb;
+  document.querySelectorAll('.arbtn').forEach(e => e.remove()); document.body.insertAdjacentHTML('beforeend', arLink(sp, 'Lancer une PoteOrb'));
+  onQL(() => setTimeout(throwOrb, 600));
 }
 window.screenMain = screenMain;
 async function throwOrb() {
@@ -218,7 +312,7 @@ async function throwOrb() {
 window.openCollection = async () => {
   await refresh(); const cs = ME.catches.slice().reverse();
   sheet(`<div class="sh-h"><div><div class="k">PoteDex</div><h2>Ma collection · ${new Set(cs.map(c => c.species)).size}/${Object.keys(SPECIES).length}</h2></div><button class="x" onclick="closeSheet()">✕</button></div>
-  <div class="grid">${cs.map(c => { const s = SPECIES[c.species]; return `<div class="cc r${c.rarity}b" onclick="openCreature('${c.id}')"><span class="r r${c.rarity}">${RARITY[c.rarity]}</span><div class="im"><img src="${img(c.species)}"></div><div class="n">${esc(c.nickname || s.name)}${c.starter ? ' ⭐' : ''}</div><div class="s"><span class="tp" style="background:${TYPES[s.type].c}">${TYPES[s.type].i} ${s.type}</span> · Niv. ${c.level}</div></div>` }).join('')}</div>
+  <div class="grid">${cs.map(c => { const s = SPECIES[c.species]; return `<div class="cc r${c.rarity}b" onclick="openCreature('${c.id}')"><span class="r r${c.rarity}">${RARITY[c.rarity]}</span><div class="im"><img src="${img(c.species)}"></div><div class="n">${esc(c.nickname || s.name)}${c.starter ? ' ⭐' : ''}</div><div class="s"><span class="tp" style="background:${TYPES[s.type].c}">${TYPES[s.type].i} ${s.type}</span> · Niv. ${c.level}</div>${(st => [['PV', 'pv'], ['ATK', 'atk'], ['DEF', 'def'], ['VIT', 'vit']].map(([l, k]) => `<div class="mst"><span>${l}</span><i><b style="width:${Math.min(100, st[k] * 2.2)}%"></b></i></div>`).join(''))(statsOf(c))}</div>` }).join('')}</div>
   ${cs.length ? '' : '<p style="text-align:center;color:var(--mut);padding:30px">Rien pour l\'instant.</p>'}
   <div class="pn"><div class="lb">Mals connus</div><div style="display:flex;flex-wrap:wrap;gap:8px">${Object.keys(SPECIES).map(k => `<img src="${img(k)}" style="width:44px;height:44px;object-fit:contain;${ME.catches.some(c => c.species === k) ? '' : 'filter:brightness(0) opacity(.5)'}">`).join('')}</div></div>`);
 };
@@ -230,7 +324,7 @@ window.openCreature = id => {
   <div class="hp" style="margin-top:8px"><i style="width:${Math.min(100, c.xp / (c.level * 40) * 100)}%"></i></div><div class="k" style="margin-top:4px">XP ${c.xp}/${c.level * 40}</div></div>
   <div class="pn"><div class="lb">Stats</div>${[['PV', 'pv'], ['Attaque', 'atk'], ['Défense', 'def'], ['Vitesse', 'vit']].map(([l, k]) => `<div class="row" style="font-size:13px;margin:6px 0"><span style="width:70px;color:var(--mut)">${l}</span><div class="hp" style="flex:1"><i style="width:${Math.min(100, st[k] / 1.2)}%"></i></div><b style="width:30px;text-align:right">${st[k]}</b></div>`).join('')}</div>
   <div class="pn"><div class="lb">Attaques</div>${s.moves.map(m => `<div class="row" style="justify-content:space-between;padding:7px 0;font-size:14px"><b>${m.n}</b><span><span class="tp" style="background:${TYPES[m.t].c}">${TYPES[m.t].i}</span> ${m.p}</span></div>`).join('')}</div>
-  <div style="padding:0 16px"><button class="btn" onclick="openBattle('${c.id}')">⚔️ Combattre avec</button></div>`);
+  <div style="padding:0 16px"><button class="btn" onclick="openBattle('${c.id}')">⚔️ Combattre avec</button>${QL ? arLink(c.species).replace('class="arbtn"', 'class="btn ghost" style="display:block;text-align:center;margin-top:10px;text-decoration:none"') : ''}</div>`);
 };
 
 /* ---- Trainer card ---- */
@@ -284,7 +378,7 @@ window.startBattle = async (mineId, i, j) => {
   const o = window._oppList[i], oc = o.team[j], mc = ME.catches.find(c => c.id === mineId);
   const mk = (c, who) => { const st = statsOf(c); return { c, s: SPECIES[c.species], st, hp: st.pv, max: st.pv, who } };
   const A = mk(mc, ME.name), B = mk(oc, o.name);
-  const elB = creatureEl(oc.species, null); const aB = anchor(elB, { size: .46, y: .56 });
+  const elB = creatureEl(oc.species, null); const aB = anchor(elB, { d: 3.2, h: 1 });
   const elA = document.createElement('div'); elA.className = 'cr'; elA.innerHTML = `<img src="${img(mc.species)}" style="transform:scaleX(-1)"><div class="sh"></div>`;
   Object.assign(elA.style, { position: 'fixed', left: '-30px', bottom: 'calc(170px + env(safe-area-inset-bottom))', width: '44vw', maxWidth: '200px', zIndex: 3, pointerEvents: 'none' }); $('#world').append(elA);
   const hpbox = (X, id) => `<div class="bx" id="${id}"><div class="row" style="justify-content:space-between;font-size:13px;font-weight:800"><span>${esc((X.c.nickname || X.s.name).toUpperCase())} <span style="color:var(--mut);font-weight:600">${TYPES[X.s.type].i} Niv. ${X.c.level}</span></span><span class="v">${X.hp}/${X.max}</span></div><div class="hp" style="margin-top:6px"><i style="width:100%"></i></div></div>`;
@@ -345,3 +439,4 @@ async function boot() {
 addEventListener('hashchange', boot);
 boot();
 if ('serviceWorker' in navigator && !TEST) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (TEST) window.__awaken = awaken;
