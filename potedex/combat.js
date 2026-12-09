@@ -70,7 +70,8 @@ function incoming(d) {
   overlay(`<div class="cd-radar"><i></i><i></i><i></i><b>⚔️</b></div>
     <div class="k">Défi reçu</div><h2>${C.esc(d.other.name.toUpperCase())} TE DÉFIE !</h2>
     <p class="cd-sub">Si tu acceptes, vous verrez la position l'un de l'autre pendant 15 min max, pour vous rejoindre. Personne d'autre ne la voit.</p>
-    <div class="row"><button class="btn ghost" onclick="cdAnswer(false)">REFUSER</button><button class="btn" onclick="cdAnswer(true)">ACCEPTER</button></div>`);
+    <div class="row"><button class="btn ghost" onclick="cdAnswer(false)">REFUSER</button><button class="btn" onclick="cdAnswer(true)">ACCEPTER</button></div>
+    <button class="cd-link" style="margin-top:12px;background:none;border:0;color:#ff8a8a;font-size:13px;text-decoration:underline" onclick="cdAnswer(false);blockUser('${d.other.id}','${C.esc(d.other.name)}')">Bloquer / signaler ce dresseur</button>`);
 }
 window.cdAnswer = async ok => {
   const d = duel; closeOverlay(); if (!d) return;

@@ -115,16 +115,27 @@ function onQL(fn) { setTimeout(() => { const a = $('#arq'); if (a) a.addEventLis
 /* ============ Screens ============ */
 function screenNoKey() {
   setUI(''); $('#hud').innerHTML = '';
-  $('#ui').innerHTML = `<div class="center"><img src="img/poteorb.webp" style="width:120px" class="bob"><h1>POTEDEX</h1><p>Jeu privé de la bande.<br>Demande ton lien perso à Mitsuki pour entrer.</p></div>`;
+  $('#ui').innerHTML = `<div class="center"><img src="img/poteorb.webp" style="width:120px" class="bob"><h1>POTEDEX</h1><p>Attrape des Mals cachés dans les objets autour de toi, et affronte tes potes en AR.</p>
+  <div class="pn" style="text-align:left;width:100%;max-width:340px"><div class="lb">Crée ton dresseur</div>
+  <input type="text" id="su-n" placeholder="Pseudo (pas ton vrai nom)" maxlength="20" style="margin-bottom:8px">
+  <input type="text" id="su-y" pattern="[0-9]*" placeholder="Année de naissance" inputmode="numeric" min="1900" max="2026">
+  <label style="display:flex;gap:10px;font-size:12px;line-height:1.4;text-align:left;color:var(--mut);margin-top:10px;align-items:flex-start"><input type="checkbox" id="su-ok" style="width:18px;height:18px;flex:none;margin-top:1px"><span>J'ai 15 ans ou plus et j'accepte les <a href="confidentialite.html" target="_blank" style="color:var(--g2)">règles et la confidentialité</a>.</span></label>
+  <button class="btn" style="margin-top:12px" onclick="signup()">Entrer dans le PoteDex</button></div>
+  <p style="font-size:12px;color:var(--mut)">Déjà dresseur ? Ouvre ton lien perso.</p></div>`;
 }
+window.signup = async () => {
+  const n = $('#su-n').value.trim(), y = +$('#su-y').value;
+  if (!$('#su-ok').checked) return toast('Coche la case pour continuer');
+  try { const r = await rpc('pd_signup', { p_name: n, p_birth_year: y }); KEY = r.key; localStorage.setItem('pd.key', KEY); boot() } catch (e) { toast(esc(e.message)) }
+};
 function screenConsent() {
   let loc = false;
   $('#ui').innerHTML = `<div class="center" style="justify-content:flex-start;padding-top:calc(50px + env(safe-area-inset-top));overflow:auto">
   <img src="img/poteorb.webp" style="width:90px" class="bob"><h1>Yo ${esc(ME.name)} !</h1>
-  <p>Mitsuki t'a invité dans le PoteDex, le jeu privé de la bande : attrape des Mals dans le vrai monde, et affronte tes potes en AR.</p>
+  <p>${ME.source === 'public' ? 'Bienvenue dans le PoteDex' : 'Mitsuki t\'a invité dans le PoteDex'} : attrape des Mals dans le vrai monde, et affronte tes potes en AR.</p>
   <div class="pn" style="text-align:left;margin:0;width:100%"><div class="lb">Ce que tu acceptes</div>
-  <p style="font-size:13.5px;color:#ccc">• Ta carte de dresseur (nom, niveau, Mals) est visible <b style="color:var(--g2)">seulement par la bande</b>.<br>• Aucune photo n'est envoyée : la caméra reste sur ton tel.<br>• Tu peux te retirer quand tu veux, tout est effacé.</p>
-  <div class="tgl" style="margin-top:10px"><span>Montrer ma position approximative (≈200 m, 1 h max) à la bande<br><small style="color:var(--mut)">Désactivé par défaut. Tu peux changer après.</small></span><button class="sw" id="locsw"></button></div></div>
+  <p style="font-size:13.5px;color:#ccc">• Ta carte de dresseur (nom, niveau, Mals) est visible <b style="color:var(--g2)">seulement par ta bande</b> (les potes que tu acceptes), sauf si tu actives plus tard le profil public (18 ans +).<br>• Aucune photo n'est envoyée : la caméra reste sur ton tel.<br>• Tu peux te retirer quand tu veux, tout est effacé.</p>
+  <div class="tgl" style="margin-top:10px"><span>Combat détecté : être repérable par ta bande à ~50 m (position jamais affichée)<br><small style="color:var(--mut)">Désactivé par défaut. Tu peux changer après.</small></span><button class="sw" id="locsw"></button></div></div>
   <button class="btn" id="okb">OK, je suis dans le Dex</button><button class="btn red" id="nob">Non merci, supprimer mon invitation</button></div>`;
   $('#locsw').onclick = e => { loc = !loc; e.target.classList.toggle('on', loc) };
   $('#okb').onclick = async () => { await askMotion(); await rpc('pd_consent', { p_key: KEY, p_ok: true, p_loc: loc }); await refresh(); boot() };
@@ -240,6 +251,30 @@ async function awaken(r) {
 /* ---- Object scan -> creature ---- */
 let coco, cocoP;
 const loadCoco = () => cocoP ||= (async () => { if (TEST) await tf.setBackend('cpu'); await tf.ready(); coco = await cocoSsd.load({ base: 'lite_mobilenet_v2', modelUrl: new URL('lib/coco/model.json', location.href).href }); return coco })();
+
+let faceCache = null, faceAt = 0;
+async function scanFaces(src) {
+  try {
+    if (!faceCache || Date.now() - faceAt > 60000) { faceCache = (await rpc('pd_faces', { p_key: KEY })).filter(k => !k.me); faceAt = Date.now() }
+    if (!faceCache.length) return false;
+    await loadFA();
+    const res = await FA.detectAllFaces(src, FOPT()).withFaceLandmarks(true).withFaceDescriptors();
+    const vw = src.videoWidth || src.naturalWidth || 1, vh = src.videoHeight || src.naturalHeight || 1, k = Math.max(innerWidth / vw, innerHeight / vh), ox = (innerWidth - vw * k) / 2, oy = (innerHeight - vh * k) / 2;
+    let html = '', names = [];
+    for (const r of res) {
+      let best = null, bd = .5; for (const t of faceCache) { const d = dist(r.descriptor, t.descr); if (d < bd) { bd = d; best = t } }
+      if (!best) continue; names.push(best.name);
+      const b = r.detection.box, x = ox + (b.x + b.width / 2) * k, y = oy + b.y * k, w = b.width * k;
+      html += `<div class="tface ok" style="left:${x - w / 2}px;top:${y}px;width:${w}px;height:${b.height * k}px"></div><div class="tcard" style="left:${Math.min(innerWidth - 230, Math.max(10, x - 110))}px;top:${Math.max(70, y - 150)}px"><div class="k">Dresseur · ${Math.round((1 - bd) * 100)}%</div><b>${esc(best.name)}</b><div class="tm">Niv. ${lvlOf(best.xp)} · ${best.mals} Mals · ${best.wins} victoires</div><div class="tt">${best.team.map(c => `<img src="${img(c.species)}">`).join('')}</div></div>`;
+    }
+    if (!names.length) return false;
+    $('#tscan')?.remove(); const layer = document.createElement('div'); layer.id = 'tscan'; layer.innerHTML = html; document.body.appendChild(layer);
+    flash('#f6e27a'); navigator.vibrate?.([40, 30, 80]);
+    banner(`DRESSEUR REPÉRÉ : ${esc(names.join(', ').toUpperCase())}`, 'Membre de ta bande');
+    setTimeout(() => { layer.remove(); banner(null) }, 7000);
+    return true;
+  } catch (e) { console.warn('faces', e); return false }
+}
 let scanning = false;
 window.scan = async () => {
   if (scanning) return; scanning = true;
@@ -247,6 +282,7 @@ window.scan = async () => {
   banner('SCAN EN COURS…', 'Garde l\'objet dans le cadre');
   try {
     await loadCoco();
+    if (await scanFaces(TEST && window.__scanImg ? window.__scanImg : $('#cam'))) { fr.remove(); return }
     let found = null, logged = false; startGeo(); passive();
     for (let t = 0; t < 12 && !found; t++) {
       const v = $('#cam'); const src = TEST && window.__scanImg ? window.__scanImg : v;
@@ -362,8 +398,9 @@ window.openMe = async () => {
   <div class="row" style="margin-top:14px;align-items:flex-end">${st ? `<img src="${img(st.species)}" style="width:96px;height:96px;object-fit:contain">` : ''}<div><div class="k">Dresseur</div><div style="font-size:28px;font-weight:800;background:linear-gradient(90deg,var(--g2),var(--gold),#fff3c4);-webkit-background-clip:text;background-clip:text;color:transparent">${esc(ME.name.toUpperCase())}</div><div style="color:var(--gold)">${'★'.repeat(Math.min(5, 1 + Math.floor(ME.wins / 5)))}</div></div></div>
   <div class="row" style="justify-content:space-between;margin-top:12px;font-family:Menlo,monospace;letter-spacing:2px;font-size:12px;opacity:.85"><span>NIV. ${L}</span><span>${ME.catches.length} MALS</span><span>${ME.wins} VICTOIRES</span></div></div>
   <div class="pn"><div class="tgl"><span>Combat détecté : être repérable par la bande à ~50 m (position jamais affichée)</span><button class="sw ${ME.loc_share ? 'on' : ''}" onclick="toggleLoc(this)"></button></div><p style="font-size:12px;color:var(--mut)">Un bip quand un pote est dans le coin. Ta position n'est partagée qu'avec celui dont tu acceptes le défi, 15 min max.</p></div>
+  <div class="pn"><div class="tgl"><span>Visible par les autres dresseurs (hors bande)</span>${ME.minor ? '<span style="font-size:12px;color:var(--mut)">18 ans +</span>' : `<button class="sw ${ME.public ? 'on' : ''}" onclick="togglePublic(this)"></button>`}</div><p style="font-size:12px;color:var(--mut)">${ME.minor ? 'Avant 18 ans, seule ta bande peut te voir et te défier.' : 'Désactivé par défaut. Si activé, les dresseurs qui l\'ont aussi activé peuvent te détecter à ~50 m (jamais ta position) et te défier.'}</p></div>
   <div class="pn"><div class="tgl"><span>👁 Scan dresseur : être reconnu par la bande</span><button class="x" style="width:auto;padding:0 12px;border-radius:12px" onclick="openFace()">Régler</button></div></div>
-  <div style="padding:0 16px"><button class="btn red" onclick="leave()">Quitter le PoteDex et tout supprimer</button></div>`);
+  <div style="padding:0 16px"><button class="btn red" onclick="leave()">Quitter le PoteDex et tout supprimer</button><p style="text-align:center;margin-top:12px"><a href="confidentialite.html" target="_blank" style="color:var(--mut);font-size:12px">Règles et confidentialité</a></p></div>`);
 };
 window.toggleLoc = async b => { const on = !b.classList.contains('on'); await rpc('pd_consent', { p_key: KEY, p_ok: true, p_loc: on }); b.classList.toggle('on', on) };
 window.leave = async () => { if (ME.is_admin) return toast('Tu es l\'admin : tu ne peux pas te supprimer ici.'); if (!confirm('Supprimer ton compte, tes Mals et ta carte ?')) return; await rpc('pd_consent', { p_key: KEY, p_ok: false }); localStorage.removeItem('pd.key'); location.hash = ''; location.reload() };
@@ -377,10 +414,25 @@ window.openBande = async () => {
     <p style="font-size:12px;color:var(--mut);margin-top:8px">Il reçoit un lien perso. Tant qu'il n'a pas tapé « OK, je suis dans le Dex », il n'apparaît nulle part.</p></div>
     <div class="pn list">${all.filter(t => t.key !== KEY).map(t => `<div class="it"><b style="flex:1">${esc(t.name)}</b>${t.status === 'active' ? '<span class="tp r5">Actif</span>' : `<span class="tp" style="background:#ff9f43">En attente</span><button class="x" style="width:auto;padding:0 10px;border-radius:12px;font-size:12px" onclick="shareInv('${t.key}','${esc(t.name)}')">Lien</button>`}<button class="x" onclick="delT('${t.id}')">🗑</button></div>`).join('') || '<p style="color:var(--mut);font-size:13px">Personne encore.</p>'}</div>`;
   }
+  const fr = await rpc('pd_friends', { p_key: KEY });
+  const frh = `<div class="pn"><div class="lb">Ajouter un pote</div><p style="font-size:13px">Ton code : <b style="font-size:20px;letter-spacing:3px;color:var(--g2)">${ME.code || ''}</b> <button class="x" style="width:auto;padding:0 10px;border-radius:12px;font-size:12px" onclick="navigator.clipboard?.writeText('${ME.code}');toast('Code copié ✓')">Copier</button></p>
+  <div class="row" style="margin-top:8px"><input type="text" id="frc" placeholder="Code de ton pote" maxlength="6" style="text-transform:uppercase"><button class="btn" style="width:auto;padding:12px 16px" onclick="addFriend()">＋</button></div>
+  ${fr.incoming.map(o => `<div class="it" style="margin-top:8px"><b style="flex:1">${esc(o.name)} veut t'ajouter</b><button class="x" onclick="frAns('${o.id}',true)">✓</button><button class="x" onclick="frAns('${o.id}',false)">✕</button></div>`).join('')}
+  ${fr.outgoing.map(o => `<div style="font-size:12px;color:var(--mut);margin-top:6px">En attente : ${esc(o.name)}</div>`).join('')}</div>`;
   sheet(`<div class="sh-h"><div><div class="k">PoteDex</div><h2>La bande</h2></div><button class="x" onclick="closeSheet()">✕</button></div>
   <div style="padding:0 16px 6px"><div class="row"><button class="btn" onclick="scanTrainer()">👁 Scanner</button><button class="btn" onclick="openTrade()">🔁 Échanger</button></div><button class="btn ghost" style="margin-top:10px" onclick="openRaids()">🐉 Raids</button></div>
-  <div class="pn list">${opp.map(o => `<div class="it">${o.team[0] ? `<img src="${img(o.team[0].species)}">` : ''}<div style="flex:1"><b>${esc(o.name)}</b><div style="font-size:12px;color:var(--mut)">Niv. ${lvlOf(o.xp)} · ${o.team.length} Mal(s)</div></div></div>`).join('') || '<p style="color:var(--mut);font-size:13px">Aucun pote actif pour l\'instant.</p>'}</div>${adm}`);
+  <div class="pn list">${opp.map(o => `<div class="it">${o.team[0] ? `<img src="${img(o.team[0].species)}">` : ''}<div style="flex:1"><b>${esc(o.name)}</b><div style="font-size:12px;color:var(--mut)">Niv. ${lvlOf(o.xp)} · ${o.team.length} Mal(s)</div></div><button class="x" onclick="blockUser('${o.id}','${esc(o.name)}')">⋯</button></div>`).join('') || '<p style="color:var(--mut);font-size:13px">Pas encore de potes. Échange vos codes !</p>'}</div>${frh}${adm}`);
 };
+window.addFriend = async () => { try { const r = await rpc('pd_friend_add', { p_key: KEY, p_code: $('#frc').value }); toast(r === 'accepted' ? 'Vous êtes potes ✓' : 'Demande envoyée ✓'); openBande() } catch (e) { toast(esc(e.message)) } };
+window.frAns = async (id, ok) => { await rpc('pd_friend_answer', { p_key: KEY, p_id: id, p_ok: ok }); openBande() };
+window.blockUser = (id, name) => {
+  sheet(`<div class="sh-h"><div><div class="k">Sécurité</div><h2>${esc(name)}</h2></div><button class="x" onclick="closeSheet()">✕</button></div>
+  <div class="pn"><p style="font-size:13px">Bloquer : il ne te voit plus, ne peut plus te défier ni t'ajouter, et il est retiré de ta bande.</p>
+  <textarea id="rep" placeholder="Signaler (facultatif) : ce qui s'est passé" maxlength="300" style="width:100%;min-height:80px;margin-top:10px;background:#111;color:var(--fg);border:1px solid #333;border-radius:12px;padding:10px"></textarea></div>
+  <div style="padding:0 16px"><button class="btn red" onclick="doBlock('${id}')">Bloquer${''} et signaler si rempli</button></div>`);
+};
+window.doBlock = async id => { const r = $('#rep').value.trim() || null; await rpc('pd_block', { p_key: KEY, p_id: id, p_reason: r }); toast(r ? 'Bloqué et signalé ✓' : 'Bloqué ✓'); closeSheet() };
+window.togglePublic = async b => { const on = !b.classList.contains('on'); try { await rpc('pd_set_public', { p_key: KEY, p_on: on }); b.classList.toggle('on', on); ME.public = on } catch (e) { toast(esc(e.message)) } };
 window.invite = async () => { const n = $('#invn').value.trim(); if (!n) return; const r = await rpc('pd_invite', { p_key: KEY, p_name: n }); await shareInv(r.key, n); openBande() };
 window.shareInv = async (k, n) => {
   const url = `${location.origin}${location.pathname}#k/${k}`, text = `Yo ${n} ! Je t'ai invité dans mon PoteDex 😎 Attrape des Mals dans la vraie vie et affronte la bande en AR. Ouvre ton lien perso (et garde-le pour toi) :`;
