@@ -1892,7 +1892,11 @@ async function casImage(inner,scale){const bb=bbox(),css=await fontCss();
  const s=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${bb.join(" ")}" width="${bb[2]*scale}" height="${bb[3]*scale}"><style>${css}</style>${sceneDefs()}${inner}</svg>`;
  const u=URL.createObjectURL(new Blob([s],{type:"image/svg+xml"}));const im=await loadI(u);if(im&&im.decode)try{await im.decode()}catch(e){}return im}
 function curCas(){const g=document.getElementById("casG");return g?g.innerHTML:""}
-function genCas(o){if(!window.CasGen)return curCas();const d=new Date();return CasGen.svg(Object.assign({date:d.getDate()+"."+(d.getMonth()+1)+"."+String(d.getFullYear()).slice(2)},o),"st"+Math.abs(hash(o.title+o.artist))%1e6+"_")}
+function syncSalt(o){try{const m=JSON.parse(localStorage.getItem("casSalt")||"{}");CasGen.setSalt(o,m[CasGen.KEY(o)]||0)}catch(e){}}
+function genCas(o){if(!window.CasGen)return curCas();o=Object.assign({},o);
+ const c=(typeof cfg!=="undefined"?cfg:{});if((c.lab||"auto")==="auto"&&o.title===$("title").textContent&&o.artist===$("artist").textContent){try{window.__genWalk&&__genWalk()}catch(e){}const g=curCas();if(g)return g}
+ if(o.genre==null||o.genre===""){const a=(o.artist||"").split(/,|&| feat/i)[0].trim().toLowerCase();o.genre=/mino/.test(a)?"rap":(localStorage.getItem("gen:"+a)||"")}
+ syncSalt(o);const d=new Date();return CasGen.svg(Object.assign({date:d.getDate()+"."+(d.getMonth()+1)+"."+String(d.getFullYear()).slice(2)},o),"st"+Math.abs(hash(o.title+o.artist))%1e6+"_")}
 const hash=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return h};
 function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
 function grain(x,a){const n=document.createElement("canvas");n.width=n.height=160;const q=n.getContext("2d"),d=q.createImageData(160,160);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}q.putImageData(d,0,0);
@@ -1955,7 +1959,7 @@ async function sTop(l){const [c,x]=await canvas();const cv0=await loadI(await da
   tx(x,"#"+(i+1),96,Y+40,`400 110px ${PM}`,`rgb(${mix(P.v,[255,255,255],.5)})`)}
 ;mark(x,1590);return blob(c)}
 async function sSortie(m){const [c,x]=await canvas(),cov=await loadI(await dataUrl(m.cover)),P=pal(cov);bg(x,cov,P);head(x,"NOUVEAU SON",P);
- jcase(x,cov,P,540,620,560,560,-4,m.title,m.artist);const im=await casImage(genCas({title:m.title,artist:m.artist,img:m.cover,genre:"rap"}),3);putCas(x,im,540,960,820,3);
+ jcase(x,cov,P,540,620,560,560,-4,m.title,m.artist);const im=await casImage(genCas({title:m.title,artist:m.artist,img:m.cover}),3);putCas(x,im,540,960,820,3);
  x.save();x.translate(830,400);x.rotate(.18);x.fillStyle="#e8432e";x.shadowColor="rgba(0,0,0,.4)";x.shadowBlur=20;x.beginPath();x.arc(0,0,96,0,7);x.fill();tx(x,"NEW",0,16,`400 52px ${RM}`,"#fff","center",2);x.restore();
  titleBlock(x,m.title,m.artist,1340,P);tx(x,"Dispo sur ma cassette",96,1470,`500 40px ${F}`,"rgba(255,255,255,.7)");mark(x,1555);return blob(c)}
 
@@ -1986,6 +1990,7 @@ function menu(){const key=$("title").textContent;if(key!==thKey){TH={};thKey=key
  (async()=>{for(const b of $("card").querySelectorAll(".th")){const k=b.dataset.k;if(!document.body.contains(b))return;let u=TH[k];
   if(u===undefined){try{const bl=await render(k,k==="ded"?"@toi":"");if(bl){const im=await loadI(URL.createObjectURL(bl));const c=document.createElement("canvas");c.width=270;c.height=480;c.getContext("2d").drawImage(im,0,0,270,480);u=c.toDataURL("image/jpeg",.8)}else u=""}catch(e){u=""}TH[k]=u}
   const d=b.querySelector(".im"),i=b.querySelector("img");d.classList.add("done");if(u){i.src=u;i.classList.add("ok")}else{d.style.display="flex";d.style.alignItems="center";d.style.justifyContent="center";d.innerHTML='<span style="font-size:11px;opacity:.5;padding:8px;text-align:center">Lance un son</span>'}}})()}
+let lastSalt=localStorage.getItem("casSalt")||"";setInterval(()=>{const v=localStorage.getItem("casSalt")||"";if(v!==lastSalt){lastSalt=v;try{const m=JSON.parse(v||"{}"),k=CasGen.KEY({title:$("title").textContent,artist:$("artist").textContent});window.__genKeyReset&&__genKeyReset();window.__genWalk&&__genWalk()}catch(e){}}},800);
 window.__casStory={sNow,sDay,sGuess,sDed,sTop,sSortie,render,menu};
 const sb=document.getElementById("shareBtn");if(sb)sb.onclick=menu;
 })();</script>
