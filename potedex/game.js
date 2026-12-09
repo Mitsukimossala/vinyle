@@ -292,35 +292,37 @@ window.scan = async () => {
   const fr = document.createElement('div'); fr.className = 'scanframe'; fr.innerHTML = '<i></i><i></i><i></i><i></i><div class="ln"></div>'; document.body.append(fr);
   banner('SCAN EN COURS…', 'Garde l\'objet dans le cadre');
   try {
-    await loadCoco();
-    if (await scanFaces(TEST && window.__scanImg ? window.__scanImg : $('#cam'))) { fr.remove(); return }
+    if (!(TEST && window.__scanImg)) { const v = $('#cam'); if (!camOn || !v.srcObject || v.paused || v.readyState < 2) { try { await startCam(); await waitVideo(v, 5000) } catch (e) { throw new Error('caméra indisponible, ferme et rouvre l\'app') } } }
+    try { await withTimeout(loadCoco(), 25000, 'lent') } catch (e) { cocoP = null; throw new Error('le détecteur ne charge pas (réseau ?). Réessaie.') }
+    if (FA && await Promise.race([scanFaces(TEST && window.__scanImg ? window.__scanImg : $('#cam')), sleep(2500).then(() => false)])) { fr.remove(); return }
+
     let found = null, logged = false; startGeo(); passive();
     const SRC = () => TEST && window.__scanImg ? window.__scanImg : $('#cam');
     const votes = {}; let lastAll = [];
-    for (let t = 0; t < 10; t++) {   // ~1-2 s, several frames, vote
+    for (let t = 0; t < 6; t++) {   // ~1-2 s, several frames, vote
       const src = SRC();
       if (src.readyState === undefined || src.readyState >= 2) {
-        const all = await coco.detect(src, 8, .3); lastAll = all;
+        const all = await coco.detect(src, 8, .4); lastAll = all;
         if (all.length && !logged) { logged = true; const aw = await logScan(all.map(p => p.class)); if (aw) { fr.remove(); return awaken(aw) } }
         for (const p of all) if (p.class !== 'person' && fromObject(p.class) !== null) { const v = votes[p.class] ||= { n: 0, s: 0, bbox: p.bbox }; v.n++; v.s += p.score; if (p.score >= v.s / v.n) v.bbox = p.bbox }
         const best = Object.entries(votes).sort((x, y) => y[1].s - x[1].s)[0];
-        if (best && best[1].n >= 3 && best[1].s / best[1].n > .6) { found = { class: best[0], bbox: best[1].bbox, score: best[1].s / best[1].n }; break }
+        if (best && best[1].n >= 2 && best[1].s / best[1].n >= .5) { found = { class: best[0], bbox: best[1].bbox, score: best[1].s / best[1].n }; break }
       }
       await sleep(120);
     }
     let xsp = null, xlab = null;
     try {
-      await loadMobileNet(''); const src = SRC();
-      let x = await classifyExtra(src);
+      await withTimeout(loadMobileNet(''), 12000, 'mn'); const src = SRC();
+      let x = await withTimeout(classifyExtra(src), 4000, 'mn');
       // also look closer: crop on the detected box (or the centre) to catch small things (ring, tie, guitar…)
       if (!x || x.score < .65) {
         const vw = src.videoWidth || src.naturalWidth, vh = src.videoHeight || src.naturalHeight, c = document.createElement('canvas'); c.width = c.height = 224;
         const bb = found?.bbox || (() => { const s = Math.min(vw, vh) * .5; return [(vw - s) / 2, (vh - s) / 2, s, s] })();
         const s = Math.max(bb[2], bb[3]) * 1.15, cx = bb[0] + bb[2] / 2, cy = bb[1] + bb[3] / 2;
         c.getContext('2d').drawImage(src, cx - s / 2, cy - s / 2, s, s, 0, 0, 224, 224);
-        const x2 = await classifyExtra(c); if (x2 && (!x || x2.score > x.score)) x = x2;
+        const x2 = await withTimeout(classifyExtra(c), 4000, 'mn').catch(() => null); if (x2 && (!x || x2.score > x.score)) x = x2;
       }
-      if (x && x.score > .65 && (!found || x.score > found.score)) { xsp = fromExtra(x.key, POOL); xlab = x.fr || EXTRA_OBJECTS[x.key]?.fr }
+      if (x && x.score > .6 && (!found || x.score > found.score)) { xsp = fromExtra(x.key, POOL); xlab = x.fr || EXTRA_OBJECTS[x.key]?.fr }
     } catch (e) { console.warn('extra', e) }
     if (found && !xsp) await lockBox(found.bbox, FR[found.class] || found.class, SRC());
     fr.remove();
