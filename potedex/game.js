@@ -26,7 +26,7 @@ const TEST = location.search.includes('test');
 
 const ck = () => (document.cookie.match(/(?:^|; )pdk=([a-f0-9]{20,})/) || [])[1];
 let KEY = localStorage.getItem('pd.key') || ck() || null, ME = null;
-function saveKey(k) { try { localStorage.setItem('pd.key', k); const ks = JSON.parse(localStorage.getItem('pd.keys') || '[]'); if (!ks.includes(k)) { ks.push(k); localStorage.setItem('pd.keys', JSON.stringify(ks.slice(-5))) } } catch { } document.cookie = `pdk=${k}; path=/potedex/; max-age=31536000; SameSite=Lax; Secure` }
+function saveKey(k) { try { localStorage.setItem('pd.key', k); const ks = JSON.parse(localStorage.getItem('pd.keys') || '[]'); if (!ks.includes(k)) { ks.push(k); localStorage.setItem('pd.keys', JSON.stringify(ks.slice(-5))) } } catch { } document.cookie = `pdk=${k}; path=/; max-age=31536000; SameSite=Lax; Secure` }
 if (KEY) saveKey(KEY);
 async function refresh() { ME = await rpc('pd_me', { p_key: KEY }); renderHud(); return ME }
 const lvlOf = xp => Math.floor(Math.sqrt(xp / 100)) + 1;
@@ -156,7 +156,7 @@ function screenConsent() {
   <button class="btn" id="okb">OK, je suis dans le Dex</button><button class="btn red" id="nob">Non merci, supprimer mon invitation</button></div>`;
   $('#locsw').onclick = e => { loc = !loc; e.target.classList.toggle('on', loc) };
   $('#okb').onclick = async () => { await askMotion(); await rpc('pd_consent', { p_key: KEY, p_ok: true, p_loc: loc }); await refresh(); boot() };
-  $('#nob').onclick = async () => { if (!confirm('Supprimer ton invitation ?')) return; await rpc('pd_consent', { p_key: KEY, p_ok: false }); localStorage.removeItem('pd.key'); document.cookie = 'pdk=; path=/potedex/; max-age=0'; KEY = null; $('#ui').innerHTML = `<div class="center"><h1>C'est fait</h1><p>Ton invitation est supprimée.</p></div>` };
+  $('#nob').onclick = async () => { if (!confirm('Supprimer ton invitation ?')) return; await rpc('pd_consent', { p_key: KEY, p_ok: false }); localStorage.removeItem('pd.key'); document.cookie = 'pdk=; path=/; max-age=0'; KEY = null; $('#ui').innerHTML = `<div class="center"><h1>C'est fait</h1><p>Ton invitation est supprimée.</p></div>` };
 }
 
 /* ---- Starter ---- */
@@ -501,7 +501,7 @@ window.openMe = async () => {
 window.toggleLoc = async b => { const on = !b.classList.contains('on'); await rpc('pd_consent', { p_key: KEY, p_ok: true, p_loc: on }); b.classList.toggle('on', on) };
 window.setBirth = async () => { const y = +$('#myby').value; if (!(y > 1900)) return toast('Mets une année, ex. 2008'); if (!confirm(`Confirmer ${y} ? Tu ne pourras le faire qu'une fois.`)) return; try { const r = await rpc('pd_set_birth', { p_key: KEY, p_year: y }); await refresh(); toast(r.minor ? 'Date modifiée ✓ (moins de 18 ans : profil public désactivé)' : 'Date modifiée ✓'); openMe() } catch (e) { toast(esc(e.message)) } };
 window.fixBirth = async () => { try { const r = await rpc('pd_admin_birth', { p_key: KEY, p_name: $('#abn').value, p_year: +$('#aby').value }); toast(`${esc(r.name)} : né(e) en ${r.birth_year} ✓`) } catch (e) { toast(esc(e.message)) } };
-window.leave = async () => { if (ME.is_admin) return toast('Tu es l\'admin : tu ne peux pas te supprimer ici.'); if (!confirm('Supprimer ton compte, tes Mals et ta carte ?')) return; await rpc('pd_consent', { p_key: KEY, p_ok: false }); localStorage.removeItem('pd.key'); localStorage.setItem('pd.keys', JSON.stringify(JSON.parse(localStorage.getItem('pd.keys') || '[]').filter(k => k !== KEY))); document.cookie = 'pdk=; path=/potedex/; max-age=0'; location.hash = ''; location.reload() };
+window.leave = async () => { if (ME.is_admin) return toast('Tu es l\'admin : tu ne peux pas te supprimer ici.'); if (!confirm('Supprimer ton compte, tes Mals et ta carte ?')) return; await rpc('pd_consent', { p_key: KEY, p_ok: false }); localStorage.removeItem('pd.key'); localStorage.setItem('pd.keys', JSON.stringify(JSON.parse(localStorage.getItem('pd.keys') || '[]').filter(k => k !== KEY))); document.cookie = 'pdk=; path=/; max-age=0'; location.hash = ''; location.reload() };
 
 /* ---- Bande (admin invites) ---- */
 window.openBande = async () => {
