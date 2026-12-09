@@ -196,6 +196,7 @@ async function pollSpots() {
   renderSpots();
 }
 function renderSpots() {
+  return; // énergie du lieu: invisible
   const bar = $('#spotbar'); if (!bar) return;
   const vis = spots.filter(s => s.state === 'charging' || (s.state === 'awake' && !s.caught));
   bar.innerHTML = vis.slice(0, 4).map(s => s.state === 'awake'
@@ -242,10 +243,9 @@ function passive() {
 }
 async function awaken(r) {
   if (r.state === 'awake') {
-    flash('#f6e27a'); burst(W() / 2, H() * .6, 'gold', 90); navigator.vibrate?.([60, 40, 120]);
-    banner('LE LIEU S\'ÉVEILLE !', `Ce ${esc(FR[r.label] || r.label)} a accumulé assez d'énergie : un Mal apparaît`); await sleep(1800);
+    flash('#f6e27a'); burst(W() / 2, H() * .6, 'gold', 60); navigator.vibrate?.([60, 40, 120]); await sleep(500);
     window.spotEncounter(r.cell, r.label);
-  } else { banner('LIEU STABILISÉ', `Ce ${esc(FR[r.label] || r.label)} est bien réel, mais aucun Mal ne s'y est réveillé cette fois.`); setTimeout(() => banner(null), 3000) }
+  } else { banner(null) }
 }
 
 /* ---- Object scan -> creature ---- */
@@ -275,6 +275,15 @@ async function scanFaces(src) {
     return true;
   } catch (e) { console.warn('faces', e); return false }
 }
+
+function lum(src) { try { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); x.drawImage(src, 0, 0, 16, 16); const d = x.getImageData(0, 0, 16, 16).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += (d[i] + d[i + 1] + d[i + 2]) / 3; return s / 256 } catch { return 128 } }
+async function lockBox(bb, name, src) {
+  const vw = src.videoWidth || src.naturalWidth || 1, vh = src.videoHeight || src.naturalHeight || 1, k = Math.max(innerWidth / vw, innerHeight / vh), ox = (innerWidth - vw * k) / 2, oy = (innerHeight - vh * k) / 2;
+  const d = document.createElement('div'); d.className = 'lockbox'; d.style.cssText = `left:${ox + bb[0] * k}px;top:${oy + bb[1] * k}px;width:${bb[2] * k}px;height:${bb[3] * k}px`; d.innerHTML = `<span>${esc(String(name).toUpperCase())}</span>`;
+  document.body.appendChild(d); navigator.vibrate?.(30); await sleep(750); setTimeout(() => d.remove(), 900);
+}
+// warm-up so the first scan is fast
+setTimeout(() => { if (KEY) loadCoco().then(() => loadMobileNet('')).catch(() => { }) }, 2500);
 let scanning = false;
 window.scan = async () => {
   if (scanning) return; scanning = true;
@@ -284,21 +293,37 @@ window.scan = async () => {
     await loadCoco();
     if (await scanFaces(TEST && window.__scanImg ? window.__scanImg : $('#cam'))) { fr.remove(); return }
     let found = null, logged = false; startGeo(); passive();
-    for (let t = 0; t < 12 && !found; t++) {
-      const v = $('#cam'); const src = TEST && window.__scanImg ? window.__scanImg : v;
+    const SRC = () => TEST && window.__scanImg ? window.__scanImg : $('#cam');
+    const votes = {}; let lastAll = [];
+    for (let t = 0; t < 10; t++) {   // ~1-2 s, several frames, vote
+      const src = SRC();
       if (src.readyState === undefined || src.readyState >= 2) {
-        const all = await coco.detect(src, 6, .45);
+        const all = await coco.detect(src, 8, .3); lastAll = all;
         if (all.length && !logged) { logged = true; const aw = await logScan(all.map(p => p.class)); if (aw) { fr.remove(); return awaken(aw) } }
-        const preds = all.filter(p => fromObject(p.class) !== null && p.class !== 'person');
-        if (preds.length) found = preds.sort((a, b) => b.score - a.score)[0];
+        for (const p of all) if (p.class !== 'person' && fromObject(p.class) !== null) { const v = votes[p.class] ||= { n: 0, s: 0, bbox: p.bbox }; v.n++; v.s += p.score; if (p.score >= v.s / v.n) v.bbox = p.bbox }
+        const best = Object.entries(votes).sort((x, y) => y[1].s - x[1].s)[0];
+        if (best && ((best[1].n >= 2 && best[1].s / best[1].n > .4) || best[1].s > 1.2 || (t >= 3 && best[1].s / best[1].n > .55))) { found = { class: best[0], bbox: best[1].bbox, score: best[1].s / best[1].n }; break }
       }
-      if (!found) await sleep(400);
+      await sleep(120);
     }
     let xsp = null, xlab = null;
-    try { await loadMobileNet(''); const x = await classifyExtra(TEST && window.__scanImg ? window.__scanImg : $('#cam')); if (x && (!found || x.score > .5)) { xsp = fromExtra(x.key, POOL); xlab = x.fr || EXTRA_OBJECTS[x.key]?.fr } } catch (e) { console.warn('extra', e) }
+    try {
+      await loadMobileNet(''); const src = SRC();
+      let x = await classifyExtra(src);
+      // also look closer: crop on the detected box (or the centre) to catch small things (ring, tie, guitar…)
+      if (!x || x.score < .5) {
+        const vw = src.videoWidth || src.naturalWidth, vh = src.videoHeight || src.naturalHeight, c = document.createElement('canvas'); c.width = c.height = 224;
+        const bb = found?.bbox || (() => { const s = Math.min(vw, vh) * .5; return [(vw - s) / 2, (vh - s) / 2, s, s] })();
+        const s = Math.max(bb[2], bb[3]) * 1.15, cx = bb[0] + bb[2] / 2, cy = bb[1] + bb[3] / 2;
+        c.getContext('2d').drawImage(src, cx - s / 2, cy - s / 2, s, s, 0, 0, 224, 224);
+        const x2 = await classifyExtra(c); if (x2 && (!x || x2.score > x.score)) x = x2;
+      }
+      if (x && (!found || x.score > .5 || found.score < .45)) { xsp = fromExtra(x.key, POOL); xlab = x.fr || EXTRA_OBJECTS[x.key]?.fr }
+    } catch (e) { console.warn('extra', e) }
+    if (found && !xsp) await lockBox(found.bbox, FR[found.class] || found.class, SRC());
     fr.remove();
     if (xsp) { flash('#f6e27a'); burst(W() / 2, H() * .42, 'gold', 40); banner(`OBJET DÉTECTÉ : ${esc(String(xlab).toUpperCase())}`, `Un Mal ${TYPES[SPECIES[xsp].type].i} ${SPECIES[xsp].type} se cachait dedans !`); await sleep(900); return encounter(xsp, rollRarity(xsp), 'scan', null) }
-    if (!found) { banner('RIEN ICI…', 'Aucun objet magique repéré. Essaie une canette, une plante, un vélo…'); setTimeout(() => banner(null), 2600); return }
+    if (!found) { const dark = lum(SRC()) < 55; banner('RIEN ICI…', dark ? 'Pas assez de lumière : allume ou rapproche-toi d\'une lampe.' : (lastAll.some(p => p.class === 'person') ? 'Je ne transforme pas les humains 😄 Vise un objet : canette, plante, vélo, chaise…' : 'Rapproche-toi de l\'objet et garde-le bien au centre.')); setTimeout(() => banner(null), 3200); return }
     const sp = fromObject(found.class), rar = rollRarity(sp);
     flash('#f6e27a'); burst(W() / 2, H() * .42, 'gold', 40);
     banner(`OBJET DÉTECTÉ : ${esc((FR[found.class] || found.class).toUpperCase())}`, `Un Mal ${TYPES[SPECIES[sp].type].i} ${SPECIES[sp].type} se cachait dedans !`);

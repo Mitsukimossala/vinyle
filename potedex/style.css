@@ -166,3 +166,7 @@ h2{background:var(--goldg);-webkit-background-clip:text;background-clip:text;col
 .tface.no{border-color:#ffffff55;box-shadow:none}.tface.no span{position:absolute;top:-28px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#000a;padding:4px 10px;border-radius:10px;font-size:12px;color:#ccc}
 .tcard{position:absolute;width:220px;padding:12px 14px;border-radius:16px;background:linear-gradient(160deg,#2a2210ee,#0b0b0dee);border:1px solid var(--gold);box-shadow:0 10px 40px #000a,0 0 24px #d4af3755;transition:all .3s}
 .tcard .k{font-size:10px;letter-spacing:2px;color:var(--gold);text-transform:uppercase}.tcard b{display:block;font-family:Cinzel,serif;font-size:22px;color:var(--g2)}.tcard .tm{font-size:12px;color:var(--mut)}.tcard .tt img{width:48px;height:48px;object-fit:contain;margin-top:4px}
+.lockbox{position:fixed;z-index:6;border:2px solid var(--g2);border-radius:14px;box-shadow:0 0 0 2000px #0005,0 0 30px #f6e27aaa,inset 0 0 20px #f6e27a55;animation:lockin .45s cubic-bezier(.2,1.4,.4,1);pointer-events:none}
+.lockbox span{position:absolute;left:50%;top:-30px;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(90deg,#d4af37,#f6e27a);color:#1a1405;font:800 12px Manrope,sans-serif;letter-spacing:1.5px;padding:4px 10px;border-radius:8px}
+@keyframes lockin{from{transform:scale(1.6);opacity:0}}
+.ring,.spot .mote{display:none!important}
