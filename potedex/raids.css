@@ -1,0 +1,53 @@
+/* PoteDex · Raids */
+#raidbar{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.raidchip{display:flex;align-items:center;gap:10px;width:100%;text-align:left;color:var(--fg);padding:8px 12px;border-radius:16px;border:1px solid var(--gold);
+  background:linear-gradient(90deg,#2a1a08ee,#0b0b0dee 70%);box-shadow:0 0 22px #d4af3755;animation:raidpulse 2.2s ease-in-out infinite}
+.raidchip img{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 0 8px #d4af3799)}
+.raidchip b{display:block;font-family:Cinzel,serif;font-size:13px;color:var(--g2);letter-spacing:1px}
+.raidchip small{font-size:12px;color:#fffc}
+@keyframes raidpulse{0%,100%{box-shadow:0 0 14px #d4af3744}50%{box-shadow:0 0 30px #d4af3799}}
+.stars{color:var(--g2);letter-spacing:1px;font-size:.9em;text-shadow:0 0 8px #d4af3788}
+
+/* boss in AR */
+#world .cr.raidboss img,#world .cr.raidfar img{filter:drop-shadow(0 0 18px #d4af3766) drop-shadow(0 6px 10px #000a)}
+#world .cr .raidring{position:absolute;left:-25%;right:-25%;bottom:-14%;aspect-ratio:1;border-radius:50%;z-index:-1;pointer-events:none;
+  background:radial-gradient(circle,#f6e27a33 0 38%,transparent 39% 52%,#d4af3799 53% 55%,transparent 56% 66%,#d4af3766 67% 68%,transparent 69%);
+  transform:rotateX(74deg);box-shadow:0 0 50px #d4af3766;animation:raidspin 9s linear infinite}
+@keyframes raidspin{to{transform:rotateX(74deg) rotate(360deg)}}
+#world .cr.raidboss .bob{animation:raidbreathe 3.4s ease-in-out infinite}
+@keyframes raidbreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.025,1.04)}}
+#world .cr.raidboss.tired .bob{animation:raidtired 1.6s ease-in-out infinite;filter:saturate(.6) brightness(.8)}
+@keyframes raidtired{0%,100%{transform:rotate(-2deg) scale(.96)}50%{transform:rotate(2deg) scale(.94)}}
+#world .cr .bob.hit{animation:raidhit .35s ease-out}
+@keyframes raidhit{0%{filter:brightness(3)}40%{transform:translateX(-10px)}70%{transform:translateX(8px)}100%{filter:none}}
+#world .cr.raidfar{opacity:.92}
+#world .cr.raidfar .pillar{position:absolute;left:35%;right:35%;bottom:10%;height:420%;pointer-events:none;
+  background:linear-gradient(to top,#f6e27aaa,#d4af3733 60%,transparent);filter:blur(6px);animation:pulse 2.4s ease-in-out infinite}
+
+/* lobby */
+.raidhero{position:relative;height:300px;margin:0 16px;display:flex;align-items:flex-end;justify-content:center;
+  background:radial-gradient(ellipse at 50% 80%,#d4af3733,transparent 65%)}
+.raidhero img{position:relative;height:270px;max-width:92%;object-fit:contain;filter:drop-shadow(0 0 24px #d4af3766) drop-shadow(0 10px 12px #000c);animation:raidbreathe 3.4s ease-in-out infinite}
+.raidhero .raidring{position:absolute;left:12%;right:12%;bottom:-38%;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,#f6e27a22 0 38%,transparent 39% 52%,#d4af3799 53% 55%,transparent 56% 66%,#d4af3766 67% 68%,transparent 69%);
+  transform:rotateX(76deg);animation:raidspin 9s linear infinite}
+.raidhero .tp{position:absolute;left:0;top:8px}.raidhero .lvl{position:absolute;right:0;top:8px;font-weight:900;color:var(--g2);font-family:Cinzel,serif}
+.squad{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.sq{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:14px;border:1px solid #d4af3755;background:#0b0b0d88;font-size:12px}
+.sq img{width:44px;height:44px;object-fit:contain}.sq small{color:var(--mut);font-size:11px}
+.sq.empty{border-style:dashed;opacity:.6}.sq.empty i{width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:22px;color:var(--mut)}
+
+/* fight HUD */
+#raidtop{position:fixed;left:12px;right:12px;top:calc(50px + env(safe-area-inset-top));z-index:6;display:flex;flex-direction:column;gap:6px}
+.hp.big{height:14px;margin-top:6px;box-shadow:inset 0 0 0 1px #d4af3755}
+.hp.big i{background:linear-gradient(90deg,#8a6415,#f6e27a,#fff6cf,#d4af37);background-size:200% 100%;animation:hpshine 2.5s linear infinite}
+@keyframes hpshine{to{background-position:-200% 0}}
+.squadbar{display:flex;gap:6px;overflow-x:auto}
+.squadbar span{flex:none;display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;padding:3px 8px 3px 3px;border-radius:12px;background:#0b0b0dcc;border:1px solid #d4af3744}
+.squadbar span img{width:22px;height:22px;object-fit:contain}.squadbar span b{color:var(--g2);margin-left:2px}
+.squadbar span.me{border-color:var(--gold)}.squadbar span.ko{opacity:.45;text-decoration:line-through}
+.dmg.other{font-size:22px;opacity:.9}.dmg.hurt{color:#ff7373;text-shadow:0 0 12px #ff4d4d}
+.rewards{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.rewards span{display:flex;align-items:center;gap:4px;font-weight:900;font-size:13px;padding:6px 10px;border-radius:12px;background:linear-gradient(90deg,#2a1a08,#151517);border:1px solid var(--gold);color:var(--g2)}
+.rewards img{width:18px}
+.raidorb{position:fixed;width:80px;height:80px;z-index:8;pointer-events:none;filter:drop-shadow(0 0 16px #f6e27a)}

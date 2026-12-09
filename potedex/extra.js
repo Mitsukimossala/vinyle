@@ -87,7 +87,7 @@ export function fromExtra(key, POOL) {
   const r = Math.random();
   if (r < 0.002) return 'obsidra';
   if (r < 0.007) return 'aurifex';
-  const own = EXTRA_RARE.includes(o.sp) ? .45 : .7;            // rare ones a bit less often
+  const own = EXTRA_RARE.includes(o.sp) ? .75 : .85;            // rare ones a bit less often
   if (Math.random() < own || !POOL?.[o.fam]) return o.sp;
   const p = POOL[o.fam]; return p[Math.floor(Math.random() * p.length)];
 }

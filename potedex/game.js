@@ -1,4 +1,5 @@
 import { initCombat } from './combat.js';
+import { initRaids } from './raids.js';
 import { initTrades } from './echanges.js';
 import { loadMobileNet, classifyExtra, fromExtra, EXTRA_OBJECTS } from './extra.js';
 import { POOL } from './data.js';
@@ -159,7 +160,7 @@ function pickStarter(sp) {
 /* ---- Main AR ---- */
 function screenMain() {
   clearWorld(); banner(null); sheet(null); startCam();
-  /* énergie du lieu: off until tested */
+  startGeo(); setTimeout(pollSpots, 300); window.RAIDS?.onMain();
   setUI(`<div class="spotbar" id="spotbar"></div><div class="bx" style="text-align:center;font-size:12.5px;margin-bottom:14px">Vise un objet (canette, plante, vélo, chat…) et lance un scan pour révéler le Mal caché.</div>
   <div class="dock"><button class="dk" onclick="openCollection()"><i>🃏</i>Collection</button><button class="dk" onclick="openBande()"><i>👥</i>Bande</button>
   <button class="dk big" onclick="scan()"><i><img src="img/poteorb.webp"></i>SCANNER</button>
@@ -175,7 +176,7 @@ const around = c => { const [a, b] = c.split(':').map(Number); const o = []; for
 function startGeo() {
   if (geoW !== null || !navigator.geolocation) return;
   if (TEST && window.__cell) { CELL = window.__cell; geoW = 0; return }
-  geoW = navigator.geolocation.watchPosition(p => { const c = cellOf(p.coords.latitude, p.coords.longitude); if (c !== CELL) { CELL = c; pollSpots() } }, () => {}, { enableHighAccuracy: true, maximumAge: 15000 });
+  geoW = navigator.geolocation.watchPosition(p => { const c = cellOf(p.coords.latitude, p.coords.longitude); if (c !== CELL) { CELL = c; window.RAIDS?.onCell(); pollSpots() } }, () => {}, { enableHighAccuracy: true, maximumAge: 15000 });
 }
 async function pollSpots() {
   clearTimeout(pollSpots.t); pollSpots.t = setTimeout(pollSpots, 30000);
@@ -246,7 +247,7 @@ window.scan = async () => {
   banner('SCAN EN COURS…', 'Garde l\'objet dans le cadre');
   try {
     await loadCoco();
-    let found = null, logged = false;
+    let found = null, logged = false; startGeo(); passive();
     for (let t = 0; t < 12 && !found; t++) {
       const v = $('#cam'); const src = TEST && window.__scanImg ? window.__scanImg : v;
       if (src.readyState === undefined || src.readyState >= 2) {
@@ -377,7 +378,7 @@ window.openBande = async () => {
     <div class="pn list">${all.filter(t => t.key !== KEY).map(t => `<div class="it"><b style="flex:1">${esc(t.name)}</b>${t.status === 'active' ? '<span class="tp r5">Actif</span>' : `<span class="tp" style="background:#ff9f43">En attente</span><button class="x" style="width:auto;padding:0 10px;border-radius:12px;font-size:12px" onclick="shareInv('${t.key}','${esc(t.name)}')">Lien</button>`}<button class="x" onclick="delT('${t.id}')">🗑</button></div>`).join('') || '<p style="color:var(--mut);font-size:13px">Personne encore.</p>'}</div>`;
   }
   sheet(`<div class="sh-h"><div><div class="k">PoteDex</div><h2>La bande</h2></div><button class="x" onclick="closeSheet()">✕</button></div>
-  <div style="padding:0 16px 6px"><div class="row"><button class="btn" onclick="scanTrainer()">👁 Scanner</button><button class="btn" onclick="openTrade()">🔁 Échanger</button></div></div>
+  <div style="padding:0 16px 6px"><div class="row"><button class="btn" onclick="scanTrainer()">👁 Scanner</button><button class="btn" onclick="openTrade()">🔁 Échanger</button></div><button class="btn ghost" style="margin-top:10px" onclick="openRaids()">🐉 Raids</button></div>
   <div class="pn list">${opp.map(o => `<div class="it">${o.team[0] ? `<img src="${img(o.team[0].species)}">` : ''}<div style="flex:1"><b>${esc(o.name)}</b><div style="font-size:12px;color:var(--mut)">Niv. ${lvlOf(o.xp)} · ${o.team.length} Mal(s)</div></div></div>`).join('') || '<p style="color:var(--mut);font-size:13px">Aucun pote actif pour l\'instant.</p>'}</div>${adm}`);
 };
 window.invite = async () => { const n = $('#invn').value.trim(); if (!n) return; const r = await rpc('pd_invite', { p_key: KEY, p_name: n }); await shareInv(r.key, n); openBande() };
@@ -529,6 +530,7 @@ async function boot() {
   if (!window.__cd) { window.__cd = 1;
     initCombat({ rpc, key: () => KEY, me: () => ME, toast, esc, img, SPECIES, isMain: () => !!document.querySelector('#spotbar'),
       launchBattle: async opp => { await refresh(); const mine = (ME.catches.find(c => c.starter) || ME.catches[0]).id; window._oppList = [opp]; startBattle(mine, 0, 0) } });
+    window.RAIDS = initRaids({ rpc, key: () => KEY, me: () => ME, refresh, cell: () => CELL, around, anchor, unanchor, clearWorld, creatureEl, burst, flash, screenShake, floatText, moveName, center, banner, setUI, sheet, toast, esc, sleep, startCam, askMotion, screenMain: () => screenMain(), W, H }); window.RAIDS?.onMain?.();
     initTrades({ rpc, key: () => KEY, me: () => ME, refresh, sheet, toast, esc, img, SPECIES, TYPES, RARITY, flash, burst });
   }
 }
