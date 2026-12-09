@@ -1,3 +1,4 @@
+import { initStory } from './histoire.js';
 import { initMap } from './map.js';
 import { initCombat } from './combat.js';
 import { initRaids } from './raids.js';
@@ -173,7 +174,7 @@ function pickStarter(sp) {
 function screenMain() {
   if (!camOn) startCam();
   clearWorld(); banner(null); sheet(null); startCam();
-  startGeo(); setTimeout(pollSpots, 300); window.RAIDS?.onMain(); window.MAP?.onMain();
+  startGeo(); setTimeout(pollSpots, 300); window.RAIDS?.onMain(); window.MAP?.onMain(); window.STORY?.onMain();
   setUI(`<div class="spotbar" id="spotbar"></div><div class="bx" style="text-align:center;font-size:12.5px;margin-bottom:14px">Vise un objet (canette, plante, vélo, chat…) et lance un scan pour révéler le Mal caché.</div>
   <div class="dock"><button class="dk" onclick="openCollection()"><i>🃏</i>Collection</button><button class="dk" onclick="openBande()"><i>👥</i>Bande</button>
   <button class="dk big" onclick="scan()"><i><img src="img/poteorb.webp"></i>SCANNER</button>
@@ -432,6 +433,7 @@ window.openMe = async () => {
   <div style="padding:0 16px"><button class="btn red" onclick="leave()">Quitter le PoteDex et tout supprimer</button><p style="text-align:center;margin-top:12px"><a href="confidentialite.html" target="_blank" style="color:var(--mut);font-size:12px">Règles et confidentialité</a></p></div>`);
 };
 window.toggleLoc = async b => { const on = !b.classList.contains('on'); await rpc('pd_consent', { p_key: KEY, p_ok: true, p_loc: on }); b.classList.toggle('on', on) };
+window.fixBirth = async () => { try { const r = await rpc('pd_admin_birth', { p_key: KEY, p_name: $('#abn').value, p_year: +$('#aby').value }); toast(`${esc(r.name)} : né(e) en ${r.birth_year} ✓`) } catch (e) { toast(esc(e.message)) } };
 window.leave = async () => { if (ME.is_admin) return toast('Tu es l\'admin : tu ne peux pas te supprimer ici.'); if (!confirm('Supprimer ton compte, tes Mals et ta carte ?')) return; await rpc('pd_consent', { p_key: KEY, p_ok: false }); localStorage.removeItem('pd.key'); location.hash = ''; location.reload() };
 
 /* ---- Bande (admin invites) ---- */
@@ -441,6 +443,7 @@ window.openBande = async () => {
     const all = await rpc('pd_admin_list', { p_key: KEY });
     adm = `<div class="pn"><div class="lb">Admin · ajouter un pote</div><div class="row"><input type="text" id="invn" placeholder="Nom de dresseur" maxlength="20"><button class="btn" style="width:auto;padding:12px 16px" onclick="invite()">＋</button></div>
     <p style="font-size:12px;color:var(--mut);margin-top:8px">Il reçoit un lien perso. Tant qu'il n'a pas tapé « OK, je suis dans le Dex », il n'apparaît nulle part.</p></div>
+    <div class="pn"><div class="lb">Admin · corriger une année de naissance</div><div class="row"><input type="text" id="abn" placeholder="Pseudo" maxlength="24"><input type="text" id="aby" placeholder="2008" inputmode="numeric" maxlength="4" style="width:80px"><button class="btn" style="width:auto;padding:12px 16px" onclick="fixBirth()">✓</button></div></div>
     <div class="pn list">${all.filter(t => t.key !== KEY).map(t => `<div class="it"><b style="flex:1">${esc(t.name)}</b>${t.status === 'active' ? '<span class="tp r5">Actif</span>' : `<span class="tp" style="background:#ff9f43">En attente</span><button class="x" style="width:auto;padding:0 10px;border-radius:12px;font-size:12px" onclick="shareInv('${t.key}','${esc(t.name)}')">Lien</button>`}<button class="x" onclick="delT('${t.id}')">🗑</button></div>`).join('') || '<p style="color:var(--mut);font-size:13px">Personne encore.</p>'}</div>`;
   }
   const fr = await rpc('pd_friends', { p_key: KEY });
@@ -648,6 +651,9 @@ async function boot() {
     initCombat({ rpc, key: () => KEY, me: () => ME, toast, esc, img, SPECIES, isMain: () => !!document.querySelector('#spotbar'),
       launchBattle: async opp => { await refresh(); const mine = (ME.catches.find(c => c.starter) || ME.catches[0]).id; window._oppList = [opp]; startBattle(mine, 0, 0) } });
     window.RAIDS = initRaids({ rpc, key: () => KEY, me: () => ME, refresh, cell: () => CELL, around, anchor, unanchor, clearWorld, creatureEl, burst, flash, screenShake, floatText, moveName, center, banner, setUI, sheet, toast, esc, sleep, startCam, askMotion, screenMain: () => screenMain(), W, H }); window.RAIDS?.onMain?.();
+    window.encounter = encounter;
+    window.STORY = initStory({ rpc, key: () => KEY, me: () => ME, refresh, SPECIES, TYPES, EVO, img, esc, anchor, unanchor, clearWorld, burst, flash, banner, setUI, sheet, toast, sleep, startCam, askMotion, screenMain: () => screenMain(), W, H });
+    if (window.MAP) { window.PD_MAP = { setMarkers: (id, ms) => { MAP.clearLayer(id); MAP.addLayer(id, ms.map(m => ({ ...m, cta: m.kind === 'story' ? 'Voir le chapitre' : 'Entrer', radius: 70, onClick: m.onTap }))) } }; const pm = window.PD_STORY?.markers?.(); if (pm?.length) window.PD_MAP.setMarkers('histoire', pm) }
     initTrades({ rpc, key: () => KEY, me: () => ME, refresh, sheet, toast, esc, img, SPECIES, TYPES, RARITY, flash, burst });
   }
 }
