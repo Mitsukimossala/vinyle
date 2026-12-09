@@ -23,7 +23,10 @@ const toast = (t, ms = 2400) => { const e = $('#toast'); e.innerHTML = t; e.styl
 const W = () => innerWidth, H = () => innerHeight;
 const TEST = location.search.includes('test');
 
-let KEY = localStorage.getItem('pd.key'), ME = null;
+const ck = () => (document.cookie.match(/(?:^|; )pdk=([a-f0-9]{20,})/) || [])[1];
+let KEY = localStorage.getItem('pd.key') || ck() || null, ME = null;
+function saveKey(k) { try { localStorage.setItem('pd.key', k); const ks = JSON.parse(localStorage.getItem('pd.keys') || '[]'); if (!ks.includes(k)) { ks.push(k); localStorage.setItem('pd.keys', JSON.stringify(ks.slice(-5))) } } catch { } document.cookie = `pdk=${k}; path=/potedex/; max-age=31536000; SameSite=Lax; Secure` }
+if (KEY) saveKey(KEY);
 async function refresh() { ME = await rpc('pd_me', { p_key: KEY }); renderHud(); return ME }
 const lvlOf = xp => Math.floor(Math.sqrt(xp / 100)) + 1;
 
@@ -138,7 +141,7 @@ function screenNoKey() {
 window.signup = async () => {
   const n = $('#su-n').value.trim(), y = +$('#su-y').value;
   if (!$('#su-ok').checked) return toast('Coche la case pour continuer');
-  try { const r = await rpc('pd_signup', { p_name: n, p_birth_year: y }); KEY = r.key; localStorage.setItem('pd.key', KEY); boot() } catch (e) { toast(esc(e.message)) }
+  try { const r = await rpc('pd_signup', { p_name: n, p_birth_year: y }); KEY = r.key; saveKey(KEY); boot() } catch (e) { toast(esc(e.message)) }
 };
 function screenConsent() {
   let loc = false;
@@ -151,7 +154,7 @@ function screenConsent() {
   <button class="btn" id="okb">OK, je suis dans le Dex</button><button class="btn red" id="nob">Non merci, supprimer mon invitation</button></div>`;
   $('#locsw').onclick = e => { loc = !loc; e.target.classList.toggle('on', loc) };
   $('#okb').onclick = async () => { await askMotion(); await rpc('pd_consent', { p_key: KEY, p_ok: true, p_loc: loc }); await refresh(); boot() };
-  $('#nob').onclick = async () => { if (!confirm('Supprimer ton invitation ?')) return; await rpc('pd_consent', { p_key: KEY, p_ok: false }); localStorage.removeItem('pd.key'); KEY = null; $('#ui').innerHTML = `<div class="center"><h1>C'est fait</h1><p>Ton invitation est supprimée.</p></div>` };
+  $('#nob').onclick = async () => { if (!confirm('Supprimer ton invitation ?')) return; await rpc('pd_consent', { p_key: KEY, p_ok: false }); localStorage.removeItem('pd.key'); document.cookie = 'pdk=; path=/potedex/; max-age=0'; KEY = null; $('#ui').innerHTML = `<div class="center"><h1>C'est fait</h1><p>Ton invitation est supprimée.</p></div>` };
 }
 
 /* ---- Starter ---- */
@@ -496,7 +499,7 @@ window.openMe = async () => {
 window.toggleLoc = async b => { const on = !b.classList.contains('on'); await rpc('pd_consent', { p_key: KEY, p_ok: true, p_loc: on }); b.classList.toggle('on', on) };
 window.setBirth = async () => { const y = +$('#myby').value; if (!(y > 1900)) return toast('Mets une année, ex. 2008'); if (!confirm(`Confirmer ${y} ? Tu ne pourras le faire qu'une fois.`)) return; try { const r = await rpc('pd_set_birth', { p_key: KEY, p_year: y }); await refresh(); toast(r.minor ? 'Date modifiée ✓ (moins de 18 ans : profil public désactivé)' : 'Date modifiée ✓'); openMe() } catch (e) { toast(esc(e.message)) } };
 window.fixBirth = async () => { try { const r = await rpc('pd_admin_birth', { p_key: KEY, p_name: $('#abn').value, p_year: +$('#aby').value }); toast(`${esc(r.name)} : né(e) en ${r.birth_year} ✓`) } catch (e) { toast(esc(e.message)) } };
-window.leave = async () => { if (ME.is_admin) return toast('Tu es l\'admin : tu ne peux pas te supprimer ici.'); if (!confirm('Supprimer ton compte, tes Mals et ta carte ?')) return; await rpc('pd_consent', { p_key: KEY, p_ok: false }); localStorage.removeItem('pd.key'); location.hash = ''; location.reload() };
+window.leave = async () => { if (ME.is_admin) return toast('Tu es l\'admin : tu ne peux pas te supprimer ici.'); if (!confirm('Supprimer ton compte, tes Mals et ta carte ?')) return; await rpc('pd_consent', { p_key: KEY, p_ok: false }); localStorage.removeItem('pd.key'); localStorage.setItem('pd.keys', JSON.stringify(JSON.parse(localStorage.getItem('pd.keys') || '[]').filter(k => k !== KEY))); document.cookie = 'pdk=; path=/potedex/; max-age=0'; location.hash = ''; location.reload() };
 
 /* ---- Bande (admin invites) ---- */
 window.openBande = async () => {
@@ -694,10 +697,12 @@ window.startBattle = async (mineId, i, j) => {
 /* ============ Boot ============ */
 async function boot() {
   const h = location.hash.match(/^#k\/([a-f0-9]{20,})/);
-  if (h) { KEY = h[1]; localStorage.setItem('pd.key', KEY); history.replaceState(null, '', location.pathname + location.search) }
+  if (h) { KEY = h[1]; saveKey(KEY); history.replaceState(null, '', location.pathname + location.search) }
   if (!KEY) return screenNoKey();
   try { await refresh() } catch { return toast('Connexion impossible. Réessaie.') }
-  if (!ME) { localStorage.removeItem('pd.key'); KEY = null; return screenNoKey() }
+  if (!ME) { try { await sleep(1500); await refresh() } catch { } }
+  if (!ME) { const ks = JSON.parse(localStorage.getItem('pd.keys') || '[]').filter(k => k !== KEY); for (const k of ks) { KEY = k; try { await refresh() } catch { } if (ME) { saveKey(k); break } } }
+  if (!ME) { KEY = null; return screenNoKey() }
   if (ME.status !== 'active') return screenConsent();
   if (!ME.catches.some(c => c.starter)) {
     setUI(`<div class="center"><img src="img/poteorb.webp" style="width:130px" class="bob"><h1>POTEDEX</h1><p>Le monde autour de toi est plein de Mals cachés.<br>Commence par choisir ton partenaire.</p><button class="btn" id="st" style="max-width:300px">Activer la caméra et commencer</button><p style="font-size:12px;color:var(--mut)">Caméra et mouvements restent sur ton tel.</p></div>`);
