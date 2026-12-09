@@ -1781,5 +1781,21 @@ document.addEventListener("DOMContentLoaded",init);init();addEventListener("resi
  const B=document.getElementById("shBin");const one=n>0&&n*53<(I.clientWidth||360);I.classList.toggle("one",one);B&&B.classList.toggle("one",one);
  const Q=document.getElementById("search"),Hn=document.getElementById("shHint"),C=document.getElementById("crate");if(B&&Q&&C&&C.classList.contains("shop")){const cb=C.getBoundingClientRect(),bb=B.getBoundingClientRect();if(bb.height){const y=bb.bottom-cb.top+C.scrollTop;Hn&&Hn.style.setProperty("top",(y+12)+"px","important");Q.style.setProperty("top",(y+44)+"px","important");Q.style.setProperty("bottom","auto","important")}}}
 setInterval(tidy,300);})();</script>
+<script>/* Choix de l'icone (ecran d'accueil) */
+(function(){const IC=[["penchee","Cassette penchée"],["walkman","Walkman noir"],["nuit","Cassette bleu nuit"]];
+const base=location.pathname.indexOf("/cassette/free")===0?"/cassette/free/":"/cassette/";
+const get=()=>{const v=localStorage.getItem("cico");return IC.some(x=>x[0]===v)?v:"penchee"};
+function apply(v){const u=s=>location.origin+"/cassette/icx/"+v+"-"+s+".png";
+ const a=document.getElementById("ati");if(a)a.href=u(180);const f=document.getElementById("fav");if(f)f.href=u(192);
+ const m=document.querySelector('link[rel="manifest"]');
+ if(m){const j={name:base.includes("free")?"Cassette gratuite":"Cassette",short_name:"Cassette",start_url:location.origin+base,scope:location.origin+base,display:"standalone",background_color:"#0c0c0e",theme_color:"#0c0c0e",icons:[{src:u(192),sizes:"192x192",type:"image/png"},{src:u(512),sizes:"512x512",type:"image/png"},{src:u(512),sizes:"512x512",type:"image/png",purpose:"any maskable"}]};
+  m.href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify(j))}
+ document.querySelectorAll("#icRow [data-ic]").forEach(b=>b.classList.toggle("sel",b.dataset.ic===v))}
+function row(){const S=document.getElementById("set");if(!S)return;const o=S.querySelector("#icPick");if(o){const R=o.closest(".row");if(R&&R.style.display!=="none"){R.style.display="none";const n=R.nextElementSibling;if(n&&n.tagName==="P")n.style.display="none"}}if(S.querySelector("#icRow"))return;const f=S.querySelector("#scRow")||[...S.querySelectorAll(".row")].find(x=>/Fond/.test((x.querySelector("b")||{}).textContent||""));if(!f)return;
+ const r=document.createElement("div");r.className="row";r.id="icRow";
+ r.innerHTML='<b>Icône</b><div class="opts">'+IC.map(([v,l])=>`<button data-ic="${v}" class="${get()===v?"sel":""}" style="display:inline-flex;align-items:center;gap:6px"><img src="/cassette/icx/${v}-180.png" alt="" style="width:22px;height:22px;border-radius:6px">${l}</button>`).join("")+'</div><div style="flex-basis:100%;font-size:11px;opacity:.6;margin-top:4px">Choisis avant d’ajouter à l’écran d’accueil</div>';
+ r.style.flexWrap="wrap";f.parentNode.insertBefore(r,f.nextSibling);
+ r.addEventListener("click",e=>{const b=e.target.closest("[data-ic]");if(!b)return;e.stopPropagation();localStorage.setItem("cico",b.dataset.ic);apply(b.dataset.ic);typeof toast==="function"&&toast("Icône : "+b.textContent.trim())})}
+apply(get());row();setInterval(row,800)})();</script>
 </body>
 </html>
