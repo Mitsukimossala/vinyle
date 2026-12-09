@@ -256,24 +256,37 @@ let coco, cocoP;
 const loadCoco = () => cocoP ||= (async () => { if (TEST) await tf.setBackend('cpu'); await tf.ready(); coco = await cocoSsd.load({ base: 'lite_mobilenet_v2', modelUrl: new URL('lib/coco/model.json', location.href).href }); return coco })();
 
 let faceCache = null, faceAt = 0;
-async function scanFaces(src) {
+window.fdbg = m => { window.__fdbg = m; console.log('FDBG', m); if (ME?.is_admin || TEST) { let d = $('#fdbg'); if (!d) { d = document.createElement('div'); d.id = 'fdbg'; d.style.cssText = 'position:fixed;left:8px;right:8px;top:64px;z-index:99;font:11px monospace;color:#f6e27a;background:#000a;padding:4px 8px;border-radius:6px;pointer-events:none'; document.body.appendChild(d) } d.textContent = '🛠 ' + m; clearTimeout(d.t); d.t = setTimeout(() => d.remove(), 12000) } };
+async function getFaces() { if (!faceCache || Date.now() - faceAt > 60000) { faceCache = (await rpc('pd_faces', { p_key: KEY })).filter(k => !k.me); faceAt = Date.now() } return faceCache }
+const faceD = (q, t) => Math.min(dist(q, t.descr), ...(t.descrs || []).map(d => dist(q, d)));
+async function scanFaces(getSrc, frames = 1) {
   try {
-    if (!faceCache || Date.now() - faceAt > 60000) { faceCache = (await rpc('pd_faces', { p_key: KEY })).filter(k => !k.me); faceAt = Date.now() }
-    if (!faceCache.length) return false;
-    await withTimeout(loadFA(), 20000, 'face load');
-    const res = await withTimeout(FA.detectAllFaces(src, FOPT(416)).withFaceLandmarks(true).withFaceDescriptors(), 6000, 'face slow');
-    const vw = src.videoWidth || src.naturalWidth || 1, vh = src.videoHeight || src.naturalHeight || 1, k = Math.max(innerWidth / vw, innerHeight / vh), ox = (innerWidth - vw * k) / 2, oy = (innerHeight - vh * k) / 2;
-    let html = '', names = [];
-    for (const r of res) {
-      let best = null, bd = MATCH; for (const t of faceCache) { const d = dist(r.descriptor, t.descr); if (d < bd) { bd = d; best = t } }
-      if (!best) continue; names.push(best.name);
-      const b = r.detection.box, x = ox + (b.x + b.width / 2) * k, y = oy + b.y * k, w = b.width * k;
-      html += `<div class="tface ok" style="left:${x - w / 2}px;top:${y}px;width:${w}px;height:${b.height * k}px"></div><div class="tcard" style="left:${Math.min(innerWidth - 230, Math.max(10, x - 110))}px;top:${Math.max(70, y - 150)}px"><div class="k">Dresseur · ${Math.round((1 - bd) * 100)}%</div><b>${esc(best.name)}</b><div class="tm">Niv. ${lvlOf(best.xp)} · ${best.mals} Mals · ${best.wins} victoires</div><div class="tt">${best.team.map(c => `<img src="${img(c.species)}">`).join('')}</div></div>`;
+    if (!(await getFaces()).length) return false;
+    await withTimeout(loadFA(), TEST ? 90000 : 8000, 'face load');
+    const votes = {}; let last = {}, src;
+    for (let f = 0; f < frames; f++) {
+      src = getSrc();
+      const res = await withTimeout(FA.detectAllFaces(src, FOPT(416)).withFaceLandmarks(true).withFaceDescriptors(), 4000, 'face slow').catch(() => []);
+      if (!res.length) fdbg('aucun visage détecté');
+      for (const r of res) {
+        let best = null, bd = MATCH, near = null, nd = 9; for (const t of faceCache) { const d = faceD(r.descriptor, t); if (d < nd) { nd = d; near = t } if (d < bd) { bd = d; best = t } }
+        fdbg(`visages ${res.length} · plus proche ${near?.name || '-'} d=${nd.toFixed(2)} (seuil ${MATCH})`);
+        if (!best) continue; const v = votes[best.id] ||= { n: 0, d: 1, t: best }; v.n++; v.d = Math.min(v.d, bd); last[best.id] = r;
+      }
+      if (Object.values(votes).some(v => v.n >= 2)) break;
+      if (!res.length && f >= 1) break;
+      await sleep(80);
     }
-    if (!names.length) return false;
+    const ok = Object.values(votes); if (!ok.length) return false;
+    const vw = src.videoWidth || src.naturalWidth || 1, vh = src.videoHeight || src.naturalHeight || 1, k = Math.max(innerWidth / vw, innerHeight / vh), ox = (innerWidth - vw * k) / 2, oy = (innerHeight - vh * k) / 2;
+    let html = '';
+    for (const v of ok) {
+      const best = v.t, b = last[best.id].detection.box, x = ox + (b.x + b.width / 2) * k, y = oy + b.y * k, w = b.width * k;
+      html += `<div class="tface ok" style="left:${x - w / 2}px;top:${y}px;width:${w}px;height:${b.height * k}px"></div><div class="tcard" style="left:${Math.min(innerWidth - 230, Math.max(10, x - 110))}px;top:${Math.max(70, y - 150)}px"><div class="k">Dresseur · ${Math.round((1 - v.d) * 100)}%</div><b>${esc(best.name)}</b><div class="tm">Niv. ${lvlOf(best.xp)} · ${best.mals} Mals · ${best.wins} victoires</div><div class="tt">${best.team.map(c => `<img src="${img(c.species)}">`).join('')}</div></div>`;
+    }
     $('#tscan')?.remove(); const layer = document.createElement('div'); layer.id = 'tscan'; layer.innerHTML = html; document.body.appendChild(layer);
     flash('#f6e27a'); navigator.vibrate?.([40, 30, 80]);
-    banner(`DRESSEUR REPÉRÉ : ${esc(names.join(', ').toUpperCase())}`, 'Membre de ta bande');
+    banner(`DRESSEUR REPÉRÉ : ${esc(ok.map(v => v.t.name).join(', ').toUpperCase())}`, 'Membre de ta bande');
     setTimeout(() => { layer.remove(); banner(null) }, 7000);
     return true;
   } catch (e) { console.warn('faces', e); return false }
@@ -286,7 +299,7 @@ async function lockBox(bb, name, src) {
   document.body.appendChild(d); navigator.vibrate?.(30); await sleep(750); setTimeout(() => d.remove(), 900);
 }
 // warm-up so the first scan is fast
-setTimeout(() => { if (KEY) loadCoco().then(() => loadMobileNet('')).catch(() => { }) }, 2500);
+setTimeout(() => { if (KEY) loadCoco().then(() => loadMobileNet('')).then(() => getFaces()).then(f => { if (f.length) setTimeout(() => loadFA().catch(() => { }), 1500) }).catch(() => { }) }, 2500);
 let scanning = false;
 window.scan = async () => {
   if (scanning) return; scanning = true;
@@ -295,7 +308,13 @@ window.scan = async () => {
   try {
     if (!(TEST && window.__scanImg)) { const v = $('#cam'); if (!camOn || !v.srcObject || v.paused || v.readyState < 2) { try { await startCam(); await waitVideo(v, 5000) } catch (e) { throw new Error('caméra indisponible, ferme et rouvre l\'app') } } }
     try { await withTimeout(loadCoco(), 25000, 'lent') } catch (e) { cocoP = null; throw new Error('le détecteur ne charge pas (réseau ?). Réessaie.') }
-    if (FA && await Promise.race([scanFaces(TEST && window.__scanImg ? window.__scanImg : $('#cam')), sleep(2500).then(() => false)])) { fr.remove(); return }
+    { const s0 = TEST && window.__scanImg ? window.__scanImg : $('#cam'); let people = false;
+      try { people = (await coco.detect(s0, 8, .45)).some(p => p.class === 'person') } catch { }
+      if (people && faceCache?.length !== 0) {
+        banner('RECHERCHE DU DRESSEUR…', 'Garde son visage dans le cadre');
+        if (await Promise.race([scanFaces(() => TEST && window.__scanImg ? window.__scanImg : $('#cam')), sleep(TEST ? 120000 : 9000).then(() => false)])) { fr.remove(); return }
+        banner('SCAN EN COURS…', 'Pas dans le Dex · je cherche un objet');
+      } }
 
     let found = null, logged = false; startGeo(); passive();
     const SRC = () => TEST && window.__scanImg ? window.__scanImg : $('#cam');
@@ -493,9 +512,9 @@ function loadFA() {
     FA = F; return F;
   })().catch(e => { FAP = null; throw e });
 }
-const FOPT = (s = 320) => new FA.TinyFaceDetectorOptions({ inputSize: s, scoreThreshold: .45 });
+const FOPT = (s = 320) => new FA.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: .5 });
 const dist = (a, b) => { let s = 0; for (let i = 0; i < 128; i++) { const d = a[i] - b[i]; s += d * d } return Math.sqrt(s) };
-const MATCH = .48;
+const MATCH = .5;
 function waitVideo(v, ms = 6000) { return withTimeout(new Promise(r => { if (v.readyState >= 2 && v.videoWidth) return r(); v.addEventListener('loadeddata', () => r(), { once: true }) }), ms, 'la caméra ne démarre pas') }
 function stopMainCam() { const s = $('#cam').srcObject; s?.getTracks().forEach(t => t.stop()); $('#cam').srcObject = null; camOn = false }
 
@@ -508,7 +527,7 @@ window.openFace = async () => {
   <div style="padding:0 16px;display:grid;gap:10px"><button class="btn" onclick="enrollFace('user')">${has ? 'Refaire' : 'J\'accepte'} : selfie (caméra avant)</button><button class="btn ghost" onclick="enrollFace('environment')">Un pote me filme (caméra arrière)</button>${has ? '<button class="btn red" onclick="delFace()">Supprimer mon visage</button>' : ''}</div>`);
 };
 window.delFace = async () => { await rpc('pd_face_delete', { p_key: KEY }); toast('Visage supprimé ✓'); openFace() };
-const STEPS = ['Regarde droit vers l\'écran', 'Tourne un peu la tête à gauche', 'Un peu à droite', 'Lève légèrement le menton', 'Encore une, de face'];
+const STEPS = ['Regarde l\'écran'];
 window.enrollFace = async (facing = 'user') => {
   stopMainCam();
   sheet(`<div class="sh-h"><div><div class="k">Scan dresseur</div><h2>Enregistrement</h2></div><button class="x" onclick="stopSelfie();openFace()">✕</button></div>
@@ -530,18 +549,15 @@ window.enrollFace = async (facing = 'user') => {
       if (!window._selfie) return;
       if (++tries > 90) throw new Error('Je n\'arrive pas à bien voir le visage. Mets-toi face à la lumière, à ~40 cm.');
       st(`${STEPS[step]}…`);
-      const r = await withTimeout(FA.detectSingleFace(v, FOPT(416)).withFaceLandmarks(true).withFaceDescriptor(), 8000, 'Le téléphone rame, réessaie.').catch(e => { if (tries > 3) throw e; return null });
+      const r = await withTimeout(FA.detectSingleFace(v, FOPT()).withFaceLandmarks(true).withFaceDescriptor(), 8000, 'Le téléphone rame, réessaie.').catch(e => { if (tries > 3) throw e; return null });
       if (!r) { st(`${STEPS[step]} · cherche un visage…`); await sleep(200); continue }
       const bw = r.detection.box.width / v.videoWidth;
-      if (bw < .2) { st('Rapproche-toi un peu'); await sleep(200); continue }
-      if (r.detection.score < .6) { st('Plus de lumière sur le visage'); await sleep(200); continue }
-      if (got.length && dist(r.descriptor, got[0]) > .6) { st('Une seule personne dans le cadre'); await sleep(300); continue }
       got.push(Array.from(r.descriptor)); const d = $('#fdots')?.children[step]; if (d) d.style.background = 'var(--g2)'; navigator.vibrate?.(25);
       step++; st('✓ Visage trouvé'); await sleep(650);
     }
     stopSelfie(); st('Enregistrement…');
     const avg = Array.from({ length: 128 }, (_, i) => got.reduce((a, d) => a + d[i], 0) / got.length);
-    await withTimeout(rpc('pd_face_enroll', { p_key: KEY, p_descr: avg }), 10000, 'Connexion impossible, réessaie.');
+    await withTimeout(rpc('pd_face_enroll2', { p_key: KEY, p_descr: avg, p_descrs: got }), 10000, 'Connexion impossible, réessaie.');
     faceCache = null; toast('Visage enregistré ✓'); openFace();
   } catch (e) { console.warn('enroll', e); fail(e.message || 'Erreur inconnue') }
 };
@@ -562,7 +578,7 @@ window.scanTrainer = async () => {
     const vw = v.videoWidth || v.naturalWidth || 1, vh = v.videoHeight || v.naturalHeight || 1, k = Math.max(innerWidth / vw, innerHeight / vh), ox = (innerWidth - vw * k) / 2, oy = (innerHeight - vh * k) / 2;
     banner('SCAN DRESSEUR', res.length ? (res.length > 1 ? `${res.length} visages trouvés` : 'Visage trouvé') : 'Cherche un visage…');
     layer.innerHTML = res.map(r => {
-      let best = null, bd = MATCH; for (const t of known) { const d = dist(r.descriptor, t.descr); if (d < bd) { bd = d; best = t } }
+      let best = null, bd = MATCH; let nd = 9, near = null; for (const t of known) { const d = faceD(r.descriptor, t); if (d < nd) { nd = d; near = t } if (d < bd) { bd = d; best = t } } fdbg(`visages ${res.length} · plus proche ${near?.name || "-"} d=${nd.toFixed(2)}`);
       const b = r.detection.box, x = ox + (b.x + b.width / 2) * k, y = oy + b.y * k, w = b.width * k;
       if (!best) return `<div class="tface no" style="left:${x - w / 2}px;top:${y}px;width:${w}px;height:${b.height * k}px"><span>Pas dans le Dex</span></div>`;
       return `<div class="tface ok" style="left:${x - w / 2}px;top:${y}px;width:${w}px;height:${b.height * k}px"></div>
