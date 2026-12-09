@@ -30,14 +30,27 @@ export function initCards(ctx) {
   const mal = (c, s = 56) => c ? `<div class="pc-mal"><img src="${img(c.species)}" style="width:${s}px;height:${s}px"><span>${esc(c.nickname || SPECIES[c.species]?.name || c.species)}</span><i>Niv. ${c.level}</i></div>` : '';
 
   // compact card: works with a full card (pd_trainer_card) or a face/opponent entry {id,name,xp,mals,wins,team}
-  function compact(t, photo) {
-    const L = lvlOf(t.xp), team = (t.team || []).slice(0, 3);
-    return `<div class="pc-compact" onclick="event.stopPropagation();openCard('${t.id}')">
-      ${avatar(t.id, t.name, 58, photo)}
-      <div class="pc-cbody"><div class="pc-k">Dresseur · ${rankOf(L)}</div><b>${esc(t.name)}</b>
-      <div class="pc-cm">Niv. ${L} · ${t.mals ?? t.catches ?? 0} Mals · ${t.wins ?? 0} V</div>
-      <div class="pc-ct">${team.map(c => `<img src="${img(c.species)}">`).join('')}<em>Fiche ›</em></div></div></div>`;
+  // hologram scan panel (AR overlay entry point; same signature as before)
+  function favOf(t) {
+    if (t.fav) return t.fav;
+    const n = {}; for (const c of t.team || []) { const ty = SPECIES[c.species]?.type; if (ty) n[ty] = (n[ty] || 0) + 1 }
+    return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
   }
+  function compact(t, photo) {
+    const L = lvlOf(t.xp), team = (t.team || []).slice(0, 3), fav = favOf(t), ti = fav && TYPES[fav] ? TYPES[fav].i : '✦';
+    const line = `Dresseur niveau ${L}.${fav ? ` Aime les Mals de type ${fav}.` : ''}`;
+    return `<div class="hx" onclick="event.stopPropagation();openCard('${t.id}')">
+      <div class="hx-glass"><i class="hx-scan"></i>
+        <div class="hx-top"><span class="hx-id">ID · ${esc(String(t.id).slice(0, 4).toUpperCase())}</span><span class="hx-live">● ANALYSE</span></div>
+        <div class="hx-main">${avatar(t.id, t.name, 54, photo)}
+          <div class="hx-who"><b>${esc(t.name)}</b><span>${rankOf(L)}</span></div>
+          <div class="hx-lvl"><em>NIV</em><b>${L}</b></div></div>
+        <div class="hx-row"><span>${ti} ${esc(fav || 'Type ?')}</span><span>${t.mals ?? t.catches ?? 0} Mals</span><span>${t.wins ?? 0} V</span></div>
+        <div class="hx-team">${team.map((c, i) => `<img src="${img(c.species)}" style="animation-delay:${.55 + i * .12}s">`).join('')}<em>FICHE ›</em></div>
+        <div class="hx-type"><span style="--n:${line.length}">${esc(line)}</span></div>
+      </div><i class="hx-link"></i></div>`;
+  }
+
 
   async function openCard(id) {
     let c;
@@ -47,7 +60,7 @@ export function initCards(ctx) {
     const fav = c.fav && TYPES[c.fav] ? `${TYPES[c.fav].i} ${esc(c.fav)}` : '—';
     const got = new Set(c.badges || []);
     sheet(`<div class="sh-h"><div><div class="k">Fiche dresseur</div><h2>${c.me ? 'Ta fiche' : esc(c.name)}</h2></div><button class="x" onclick="${c.me ? 'openMe()' : 'closeSheet()'}">${c.me ? '‹' : '✕'}</button></div>
-    <div class="pc-full">
+    <div class="pc-full pc-holo">
       <div class="pc-hero">
         <div class="pc-ring">${avatar(c.id, c.name, 112, c.photo)}</div>
         <div class="pc-name">${esc(c.name)}</div>
