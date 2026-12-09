@@ -30,20 +30,20 @@ export const HABITATS = {
 // Strict: Eau only at water, Plante only in green, Feu only near food, Électrik/Métal only stations/industrial(/monuments for Métal).
 // Pets / land animals: parks, squares, residential streets. Flyers: trees, parks, squares, rooftops of monuments, open sky over streets.
 export const SP_HAB = {
-  water: ['goutto', 'canetto', 'lavabulle', 'bornix'],
-  park: ['feuillon', 'pommelin', 'carottin', 'pelurin', 'ronceau', 'mistigri', 'chaisou', 'skatoon', 'plumea', 'nuagelle', 'lunaris'],
-  square: ['mistigri', 'chaisou', 'skatoon', 'plumea', 'parapluche', 'sacado', 'ecoutix'],
+  water: ['goutto', 'canetto', 'lavabulle', 'bornix', 'mousseline', 'peniflot'],
+  park: ['feuillon', 'pommelin', 'carottin', 'pelurin', 'ronceau', 'mistigri', 'chaisou', 'skatoon', 'plumea', 'nuagelle', 'lunaris', 'feuillotte', 'aigrette'],
+  square: ['mistigri', 'chaisou', 'skatoon', 'plumea', 'parapluche', 'sacado', 'ecoutix', 'pigeonnet'],
   tree: ['plumea', 'horlogeon', 'parapluche', 'lunaris', 'nuagelle'],
-  residential: ['mistigri', 'chaisou', 'skatoon', 'sacado', 'cravatix', 'parapluche', 'nuagelle'],
-  station: ['voltik', 'prisette', 'fonix', 'riffzor', 'ferrox', 'kaskor', 'feutrix', 'stopik', 'valizo', 'sacado'],
+  residential: ['mistigri', 'chaisou', 'skatoon', 'sacado', 'cravatix', 'parapluche', 'nuagelle', 'tuilou'],
+  station: ['voltik', 'prisette', 'fonix', 'riffzor', 'ferrox', 'kaskor', 'feutrix', 'stopik', 'valizo', 'sacado', 'ticketon'],
   industrial: ['ferrox', 'kaskor', 'pavor', 'roulix', 'ampoulin', 'voltik', 'stopik', 'couvertik'],
-  food: ['braziou', 'fournaille', 'croustif', 'lampyre'],
-  shop: ['sacado', 'cravatix', 'bagouz', 'ecoutix', 'valizo'],
-  culture: ['livrombre', 'horlogeon', 'lunaris', 'mistigri', 'ecoutix'],
-  monument: ['pavor', 'horlogeon', 'ferrox', 'lunaris', 'plumea'],
-  street: ['sacado', 'cravatix', 'skatoon', 'nuagelle', 'parapluche', 'chaisou', 'mistigri'],
+  food: ['braziou', 'fournaille', 'croustif', 'lampyre', 'croissou'],
+  shop: ['sacado', 'cravatix', 'bagouz', 'ecoutix', 'valizo', 'pixelou'],
+  culture: ['livrombre', 'horlogeon', 'lunaris', 'mistigri', 'ecoutix', 'grafitik'],
+  monument: ['pavor', 'horlogeon', 'ferrox', 'lunaris', 'plumea', 'pigeonnet', 'gargouz', 'tuilou'],
+  street: ['sacado', 'cravatix', 'skatoon', 'nuagelle', 'parapluche', 'chaisou', 'mistigri', 'pigeonnet', 'grafitik'],
 };
-export const FLYERS = new Set(['plumea', 'horlogeon', 'parapluche', 'lunaris', 'nuagelle']);
+export const FLYERS = new Set(['pigeonnet', 'aigrette', 'zinguard', 'plumea', 'horlogeon', 'parapluche', 'lunaris', 'nuagelle']);
 export const LEGENDS = ['aurifex', 'obsidra', 'horodor'];
 
 export function kindOf(t, type) {
