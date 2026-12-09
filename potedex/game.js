@@ -1,3 +1,7 @@
+import { initCombat } from './combat.js';
+import { initTrades } from './echanges.js';
+import { loadMobileNet, classifyExtra, fromExtra, EXTRA_OBJECTS } from './extra.js';
+import { POOL } from './data.js';
 import { SPECIES, STARTERS, TYPES, mult, fromObject, rollRarity, rollStats, statsOf, img, RARITY, FR, PERMA, spotSpecies, EVO } from './data.js';
 
 /* ============ API (Supabase RPC, publishable key only) ============ */
@@ -253,7 +257,10 @@ window.scan = async () => {
       }
       if (!found) await sleep(400);
     }
+    let xsp = null, xlab = null;
+    try { await loadMobileNet(''); const x = await classifyExtra(TEST && window.__scanImg ? window.__scanImg : $('#cam')); if (x && (!found || x.score > .5)) { xsp = fromExtra(x.key, POOL); xlab = x.fr || EXTRA_OBJECTS[x.key]?.fr } } catch (e) { console.warn('extra', e) }
     fr.remove();
+    if (xsp) { flash('#f6e27a'); burst(W() / 2, H() * .42, 'gold', 40); banner(`OBJET DÉTECTÉ : ${esc(String(xlab).toUpperCase())}`, `Un Mal ${TYPES[SPECIES[xsp].type].i} ${SPECIES[xsp].type} se cachait dedans !`); await sleep(900); return encounter(xsp, rollRarity(xsp), 'scan', null) }
     if (!found) { banner('RIEN ICI…', 'Aucun objet magique repéré. Essaie une canette, une plante, un vélo…'); setTimeout(() => banner(null), 2600); return }
     const sp = fromObject(found.class), rar = rollRarity(sp);
     flash('#f6e27a'); burst(W() / 2, H() * .42, 'gold', 40);
@@ -325,7 +332,7 @@ window.openCreature = id => {
   <div class="pn"><div class="lb">Stats</div>${[['PV', 'pv'], ['Attaque', 'atk'], ['Défense', 'def'], ['Vitesse', 'vit']].map(([l, k]) => `<div class="row" style="font-size:13px;margin:6px 0"><span style="width:70px;color:var(--mut)">${l}</span><div class="hp" style="flex:1"><i style="width:${Math.min(100, st[k] / 1.2)}%"></i></div><b style="width:30px;text-align:right">${st[k]}</b></div>`).join('')}</div>
   <div class="pn"><div class="lb">Attaques</div>${s.moves.map(m => `<div class="row" style="justify-content:space-between;padding:7px 0;font-size:14px"><b>${m.n}</b><span><span class="tp" style="background:${TYPES[m.t].c}">${TYPES[m.t].i}</span> ${m.p}</span></div>`).join('')}</div>
   ${EVO[c.species] ? `<div class="pn"><div class="lb">Évolution</div><div class="row" style="gap:12px"><img src="${img(EVO[c.species].to)}" style="width:70px;height:70px;object-fit:contain;${c.level >= EVO[c.species].lvl ? '' : 'filter:brightness(0) drop-shadow(0 0 6px #d4af37aa)'}"><div style="flex:1;font-size:13px">${c.level >= EVO[c.species].lvl ? `<b style="color:var(--g2)">${SPECIES[EVO[c.species].to].name}</b> est prêt à apparaître !` : `Évolue au <b style="color:var(--g2)">niveau ${EVO[c.species].lvl}</b>. Gagne des combats pour monter.`}</div></div>${c.level >= EVO[c.species].lvl ? `<button class="btn" style="margin-top:10px" onclick="evolve('${c.id}')">✨ Faire évoluer</button>` : ''}</div>` : ''}
-  <div style="padding:0 16px"><button class="btn" onclick="openBattle('${c.id}')">⚔️ Combattre avec</button>${QL ? arLink(c.species).replace('class="arbtn"', 'class="btn ghost" style="display:block;text-align:center;margin-top:10px;text-decoration:none"') : ''}</div>`);
+  <div style="padding:0 16px"><button class="btn" onclick="openBattle('${c.id}')">⚔️ Combattre avec</button>${c.starter ? '' : `<button class="btn ghost" style="margin-top:10px" onclick="openTrade('${c.id}')">🔁 Échanger ce Mal</button>`}${QL ? arLink(c.species).replace('class="arbtn"', 'class="btn ghost" style="display:block;text-align:center;margin-top:10px;text-decoration:none"') : ''}</div>`);
 };
 
 
@@ -353,7 +360,8 @@ window.openMe = async () => {
   <div style="margin:0 16px" class="cc r5b"><div class="row" style="justify-content:space-between"><span style="letter-spacing:4px;font-weight:300">POTEDEX</span><span style="width:38px;height:28px;border-radius:6px;background:linear-gradient(135deg,var(--g2),var(--g3))"></span></div>
   <div class="row" style="margin-top:14px;align-items:flex-end">${st ? `<img src="${img(st.species)}" style="width:96px;height:96px;object-fit:contain">` : ''}<div><div class="k">Dresseur</div><div style="font-size:28px;font-weight:800;background:linear-gradient(90deg,var(--g2),var(--gold),#fff3c4);-webkit-background-clip:text;background-clip:text;color:transparent">${esc(ME.name.toUpperCase())}</div><div style="color:var(--gold)">${'★'.repeat(Math.min(5, 1 + Math.floor(ME.wins / 5)))}</div></div></div>
   <div class="row" style="justify-content:space-between;margin-top:12px;font-family:Menlo,monospace;letter-spacing:2px;font-size:12px;opacity:.85"><span>NIV. ${L}</span><span>${ME.catches.length} MALS</span><span>${ME.wins} VICTOIRES</span></div></div>
-  <div class="pn"><div class="tgl"><span>Partager ma position approx. avec la bande</span><button class="sw ${ME.loc_share ? 'on' : ''}" onclick="toggleLoc(this)"></button></div><p style="font-size:12px;color:var(--mut)">Carte des potes : bientôt. Position arrondie ≈200 m, expire au bout d'1 h.</p></div>
+  <div class="pn"><div class="tgl"><span>Combat détecté : être repérable par la bande à ~50 m (position jamais affichée)</span><button class="sw ${ME.loc_share ? 'on' : ''}" onclick="toggleLoc(this)"></button></div><p style="font-size:12px;color:var(--mut)">Un bip quand un pote est dans le coin. Ta position n'est partagée qu'avec celui dont tu acceptes le défi, 15 min max.</p></div>
+  <div class="pn"><div class="tgl"><span>👁 Scan dresseur : être reconnu par la bande</span><button class="x" style="width:auto;padding:0 12px;border-radius:12px" onclick="openFace()">Régler</button></div></div>
   <div style="padding:0 16px"><button class="btn red" onclick="leave()">Quitter le PoteDex et tout supprimer</button></div>`);
 };
 window.toggleLoc = async b => { const on = !b.classList.contains('on'); await rpc('pd_consent', { p_key: KEY, p_ok: true, p_loc: on }); b.classList.toggle('on', on) };
@@ -369,6 +377,7 @@ window.openBande = async () => {
     <div class="pn list">${all.filter(t => t.key !== KEY).map(t => `<div class="it"><b style="flex:1">${esc(t.name)}</b>${t.status === 'active' ? '<span class="tp r5">Actif</span>' : `<span class="tp" style="background:#ff9f43">En attente</span><button class="x" style="width:auto;padding:0 10px;border-radius:12px;font-size:12px" onclick="shareInv('${t.key}','${esc(t.name)}')">Lien</button>`}<button class="x" onclick="delT('${t.id}')">🗑</button></div>`).join('') || '<p style="color:var(--mut);font-size:13px">Personne encore.</p>'}</div>`;
   }
   sheet(`<div class="sh-h"><div><div class="k">PoteDex</div><h2>La bande</h2></div><button class="x" onclick="closeSheet()">✕</button></div>
+  <div style="padding:0 16px 6px"><div class="row"><button class="btn" onclick="scanTrainer()">👁 Scanner</button><button class="btn" onclick="openTrade()">🔁 Échanger</button></div></div>
   <div class="pn list">${opp.map(o => `<div class="it">${o.team[0] ? `<img src="${img(o.team[0].species)}">` : ''}<div style="flex:1"><b>${esc(o.name)}</b><div style="font-size:12px;color:var(--mut)">Niv. ${lvlOf(o.xp)} · ${o.team.length} Mal(s)</div></div></div>`).join('') || '<p style="color:var(--mut);font-size:13px">Aucun pote actif pour l\'instant.</p>'}</div>${adm}`);
 };
 window.invite = async () => { const n = $('#invn').value.trim(); if (!n) return; const r = await rpc('pd_invite', { p_key: KEY, p_name: n }); await shareInv(r.key, n); openBande() };
@@ -378,6 +387,69 @@ window.shareInv = async (k, n) => {
   await navigator.clipboard?.writeText(`${text} ${url}`); toast('Lien copié ✓');
 };
 window.delT = async id => { if (!confirm('Supprimer ce dresseur et ses Mals ?')) return; await rpc('pd_admin_delete', { p_key: KEY, p_id: id }); openBande() };
+
+
+/* ============ Trainer scan (consented members only, on-device matching) ============ */
+let FA = null;
+async function loadFA() {
+  if (FA) return FA; toast('Chargement du scan…');
+  FA = await import('./lib/face/face-api.esm.js');
+  await FA.tf.setBackend('webgl').catch(() => FA.tf.setBackend('cpu')); await FA.tf.ready();
+  await Promise.all([FA.nets.tinyFaceDetector.loadFromUri('lib/face'), FA.nets.faceLandmark68TinyNet.loadFromUri('lib/face'), FA.nets.faceRecognitionNet.loadFromUri('lib/face')]);
+  return FA;
+}
+const FOPT = () => new FA.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: .5 });
+const dist = (a, b) => { let s = 0; for (let i = 0; i < 128; i++) { const d = a[i] - b[i]; s += d * d } return Math.sqrt(s) };
+
+window.openFace = async () => {
+  const has = await rpc('pd_has_face', { p_key: KEY });
+  sheet(`<div class="sh-h"><div><div class="k">Scan dresseur</div><h2>Ton visage</h2></div><button class="x" onclick="openMe()">‹</button></div>
+  <div class="pn"><p style="font-size:14px;line-height:1.5">Si tu l'actives, les potes de la bande pourront te scanner avec leur caméra et voir ta carte de dresseur s'afficher en AR au-dessus de toi.</p>
+  <p style="font-size:12px;color:var(--mut);line-height:1.5;margin-top:8px">• On ne garde aucune photo : juste une empreinte de 128 nombres calculée sur ton tel.<br>• Seuls les membres actifs de la bande peuvent s'en servir, pour te reconnaître.<br>• Tu peux la supprimer quand tu veux, ici.<br>• Les gens qui ne sont pas dans la bande ne sont jamais reconnus.</p></div>
+  ${has ? `<div class="pn"><b style="color:var(--g2)">✓ Ton visage est enregistré</b></div><div style="padding:0 16px;display:grid;gap:10px"><button class="btn" onclick="enrollFace()">Refaire l'enregistrement</button><button class="btn red" onclick="delFace()">Supprimer mon visage</button></div>`
+      : `<div style="padding:0 16px"><button class="btn" onclick="enrollFace()">J'accepte, enregistrer mon visage</button></div>`}`);
+};
+window.delFace = async () => { await rpc('pd_face_delete', { p_key: KEY }); toast('Visage supprimé ✓'); openFace() };
+window.enrollFace = async () => {
+  sheet(`<div class="sh-h"><div><div class="k">Scan dresseur</div><h2>Regarde l'écran</h2></div><button class="x" onclick="stopSelfie();openFace()">✕</button></div>
+  <div style="position:relative;margin:0 16px;border-radius:20px;overflow:hidden;border:1px solid var(--gold);aspect-ratio:3/4"><video id="selfie" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1)"></video><div id="fst" style="position:absolute;left:0;right:0;bottom:12px;text-align:center;font-weight:800;text-shadow:0 1px 6px #000">Préparation…</div></div>`);
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false }); const v = $("#selfie"); v.srcObject = st; await v.play().catch(() => { }); await sleep(400); window._selfie = st;
+    await loadFA(); const got = [];
+    for (let t = 0; t < 40 && got.length < 5; t++) {
+      $('#fst').textContent = `Bouge un peu la tête… ${got.length}/5`;
+      const r = await FA.detectSingleFace(v, FOPT()).withFaceLandmarks(true).withFaceDescriptor(); if (r) got.push(r.descriptor); await sleep(250);
+    }
+    stopSelfie(); if (got.length < 3) { toast('Visage pas assez net, réessaie à la lumière'); return openFace() }
+    const avg = Array.from({ length: 128 }, (_, i) => got.reduce((a, d) => a + d[i], 0) / got.length);
+    await rpc('pd_face_enroll', { p_key: KEY, p_descr: avg }); toast('Visage enregistré ✓'); openFace();
+  } catch (e) { console.warn('enroll', e, e.stack); stopSelfie(); toast('Caméra avant indisponible'); openFace() }
+};
+window.stopSelfie = () => { window._selfie?.getTracks().forEach(t => t.stop()); window._selfie = null };
+
+let scanLoop = 0;
+window.scanTrainer = async () => {
+  sheet(null); clearWorld(); await startCam(); banner('SCAN DRESSEUR', 'Vise un pote de la bande');
+  const known = (await rpc('pd_faces', { p_key: KEY })).filter(k => !k.me);
+  await loadFA(); const v = window.__scanImg || $('#cam'), layer = document.createElement('div'); layer.id = 'tscan'; document.body.appendChild(layer);
+  setUI(`<button class="btn ghost" onclick="stopScanTrainer()">Terminer le scan</button>`);
+  const id = ++scanLoop;
+  while (id === scanLoop) {
+    let res = [];
+    try { res = await FA.detectAllFaces(v, FOPT()).withFaceLandmarks(true).withFaceDescriptors() } catch { }
+    if (id !== scanLoop) break;
+    const vw = v.videoWidth || v.naturalWidth || 1, vh = v.videoHeight || v.naturalHeight || 1, k = Math.max(innerWidth / vw, innerHeight / vh), ox = (innerWidth - vw * k) / 2, oy = (innerHeight - vh * k) / 2;
+    layer.innerHTML = res.map(r => {
+      let best = null, bd = .5; for (const t of known) { const d = dist(r.descriptor, t.descr); if (d < bd) { bd = d; best = t } }
+      const b = r.detection.box, x = ox + (b.x + b.width / 2) * k, y = oy + b.y * k, w = b.width * k;
+      if (!best) return `<div class="tface no" style="left:${x - w / 2}px;top:${y}px;width:${w}px;height:${b.height * k}px"><span>Pas dans le Dex</span></div>`;
+      return `<div class="tface ok" style="left:${x - w / 2}px;top:${y}px;width:${w}px;height:${b.height * k}px"></div>
+      <div class="tcard" style="left:${Math.min(innerWidth - 230, Math.max(10, x - 110))}px;top:${Math.max(70, y - 150)}px"><div class="k">Dresseur · ${Math.round((1 - bd) * 100)}%</div><b>${esc(best.name)}</b><div class="tm">Niv. ${lvlOf(best.xp)} · ${best.mals} Mals · ${best.wins} victoires</div><div class="tt">${best.team.map(c => `<img src="${img(c.species)}" title="${esc(c.nickname || SPECIES[c.species]?.name || '')}">`).join('')}</div></div>`;
+    }).join('');
+    await sleep(350);
+  }
+};
+window.stopScanTrainer = () => { scanLoop++; $('#tscan')?.remove(); banner(null); screenMain() };
 
 /* ============ AR Battle ============ */
 window.openBattle = async (mineId) => {
@@ -454,6 +526,11 @@ async function boot() {
     return;
   }
   screenMain();
+  if (!window.__cd) { window.__cd = 1;
+    initCombat({ rpc, key: () => KEY, me: () => ME, toast, esc, img, SPECIES, isMain: () => !!document.querySelector('#spotbar'),
+      launchBattle: async opp => { await refresh(); const mine = (ME.catches.find(c => c.starter) || ME.catches[0]).id; window._oppList = [opp]; startBattle(mine, 0, 0) } });
+    initTrades({ rpc, key: () => KEY, me: () => ME, refresh, sheet, toast, esc, img, SPECIES, TYPES, RARITY, flash, burst });
+  }
 }
 addEventListener('hashchange', boot);
 boot();

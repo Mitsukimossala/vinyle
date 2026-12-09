@@ -1,3 +1,4 @@
+import { EXTRA_SPECIES, EXTRA_RARE } from './extra.js';
 // Species, types, moves, object → creature mapping. Keep data separate so a story mode can reuse it later.
 export const TYPES = {
   Électrik: { c: '#33d1ff', i: '⚡' }, Feu: { c: '#ff6b35', i: '🔥' }, Plante: { c: '#6fcf50', i: '🌿' }, Eau: { c: '#4aa8ff', i: '💧' },
@@ -35,12 +36,12 @@ const OBJ = {
   Plante: ['potted plant', 'broccoli', 'apple', 'orange', 'banana', 'carrot'],
   Eau: ['bottle', 'cup', 'wine glass', 'sink', 'toilet', 'bowl', 'refrigerator'],
   Métal: ['car', 'bus', 'truck', 'motorcycle', 'bicycle', 'scissors', 'knife', 'fork', 'spoon', 'train'],
-  Normal: ['backpack', 'handbag', 'suitcase', 'tie', 'chair', 'couch', 'bed', 'dining table', 'person'],
+  Normal: ['backpack', 'handbag', 'suitcase', 'tie', 'chair', 'couch', 'bed', 'dining table'],
   Psy: ['cat', 'dog', 'teddy bear', 'clock', 'book', 'vase'],
   Air: ['bird', 'kite', 'frisbee', 'sports ball', 'skateboard', 'airplane', 'umbrella', 'surfboard'],
   Rue: ['traffic light', 'fire hydrant', 'stop sign', 'parking meter', 'bench'],
 };
-const POOL = { Électrik: ['voltik'], Feu: ['braziou', 'braziou', 'lampyre'], Plante: ['feuillon', 'feuillon', 'ronceau'], Eau: ['goutto', 'goutto', 'nuagelle'], Métal: ['ferrox', 'ferrox', 'pavor'], Normal: ['sacado'], Psy: ['mistigri'], Air: ['plumea', 'plumea', 'nuagelle'], Rue: ['lampyre', 'pavor'] };
+export const POOL = { Électrik: ['voltik'], Feu: ['braziou', 'braziou', 'lampyre'], Plante: ['feuillon', 'feuillon', 'ronceau'], Eau: ['goutto', 'goutto', 'nuagelle'], Métal: ['ferrox', 'ferrox', 'pavor'], Normal: ['sacado'], Psy: ['mistigri'], Air: ['plumea', 'plumea', 'nuagelle'], Rue: ['lampyre', 'pavor'] };
 export const FR = { 'cell phone': 'téléphone', laptop: 'ordi portable', tv: 'télé', remote: 'télécommande', keyboard: 'clavier', mouse: 'souris', 'hair drier': 'sèche-cheveux', pizza: 'pizza', 'hot dog': 'hot-dog', donut: 'donut', cake: 'gâteau', sandwich: 'sandwich', oven: 'four', microwave: 'micro-ondes', toaster: 'grille-pain', 'potted plant': 'plante', broccoli: 'brocoli', apple: 'pomme', orange: 'orange', banana: 'banane', carrot: 'carotte', bottle: 'bouteille', cup: 'tasse / canette', 'wine glass': 'verre', sink: 'évier', toilet: 'toilettes', bowl: 'bol', refrigerator: 'frigo', car: 'voiture', bus: 'bus', truck: 'camion', motorcycle: 'moto', bicycle: 'vélo', scissors: 'ciseaux', knife: 'couteau', fork: 'fourchette', spoon: 'cuillère', train: 'train', backpack: 'sac à dos', handbag: 'sac', suitcase: 'valise', tie: 'cravate', chair: 'chaise', couch: 'canapé', bed: 'lit', 'dining table': 'table', person: 'humain', cat: 'chat', dog: 'chien', 'teddy bear': 'peluche', clock: 'horloge', book: 'livre', vase: 'vase', bird: 'oiseau', kite: 'cerf-volant', frisbee: 'frisbee', 'sports ball': 'ballon', skateboard: 'skate', airplane: 'avion', umbrella: 'parapluie', surfboard: 'planche', 'traffic light': 'feu rouge', 'fire hydrant': 'borne incendie', 'stop sign': 'panneau stop', 'parking meter': 'horodateur', bench: 'banc' };
 export function fromObject(cls) {
   const fam = Object.keys(OBJ).find(k => OBJ[k].includes(cls)); if (!fam) return null;
@@ -56,7 +57,7 @@ export function fromObject(cls) {
 }
 export function rollRarity(sp) {
   if (sp === 'aurifex' || sp === 'obsidra') return 5;
-  if (sp === 'horodor' || sp === 'lunaris') return Math.random() < .3 ? 4 : 3;
+  if (sp === 'horodor' || sp === 'lunaris' || EXTRA_RARE.includes(sp)) return Math.random() < .3 ? 4 : 3;
   const r = Math.random(); return r < .02 ? 4 : r < .10 ? 3 : r < .35 ? 2 : 1;
 }
 export const RARITY = ['', 'Commun', 'Peu commun', 'Rare', 'Épique', 'Légendaire'];
@@ -127,3 +128,6 @@ Object.assign(SPECIES, {
 });
 export const EVO = {"voltik": {"to": "voltark", "lvl": 16}, "voltark": {"to": "voltaros", "lvl": 34}, "braziou": {"to": "brazeron", "lvl": 16}, "brazeron": {"to": "brazaroi", "lvl": 34}, "feuillon": {"to": "feuillard", "lvl": 16}, "feuillard": {"to": "sylvaron", "lvl": 34}, "goutto": {"to": "ondrel", "lvl": 18}, "ondrel": {"to": "mareon", "lvl": 34}, "ferrox": {"to": "ferraxe", "lvl": 24}, "sacado": {"to": "sacatrek", "lvl": 20}, "mistigri": {"to": "mistigrace", "lvl": 24}, "plumea": {"to": "plumestra", "lvl": 22}, "lampyre": {"to": "lampyrion", "lvl": 26}, "ronceau": {"to": "roncegarde", "lvl": 26}, "pavor": {"to": "pavorak", "lvl": 30}, "nuagelle": {"to": "nimbelle", "lvl": 24}, "prisette": {"to": "prisator", "lvl": 22}, "croustif": {"to": "croustigre", "lvl": 22}, "pommelin": {"to": "vergerox", "lvl": 22}, "canetto": {"to": "canettor", "lvl": 22}, "roulix": {"to": "roulitor", "lvl": 24}, "chaisou": {"to": "tronard", "lvl": 24}, "horlogeon": {"to": "chronyx", "lvl": 26}, "parapluche": {"to": "tempestoile", "lvl": 24}};
 export const LABELPOOL = {"cell phone": ["prisette"], "laptop": ["prisette"], "keyboard": ["prisette"], "mouse": ["prisette"], "tv": ["ampoulin"], "remote": ["ampoulin"], "hair drier": ["ampoulin"], "pizza": ["croustif"], "sandwich": ["croustif"], "hot dog": ["croustif"], "donut": ["croustif"], "cake": ["croustif"], "oven": ["fournaille"], "microwave": ["fournaille"], "toaster": ["fournaille"], "apple": ["pommelin"], "orange": ["pommelin"], "banana": ["pommelin"], "carrot": ["carottin"], "broccoli": ["carottin"], "potted plant": ["carottin"], "cup": ["canetto"], "bottle": ["canetto"], "wine glass": ["canetto"], "sink": ["lavabulle"], "bowl": ["lavabulle"], "toilet": ["lavabulle"], "refrigerator": ["lavabulle"], "bicycle": ["roulix"], "motorcycle": ["roulix"], "car": ["roulix"], "fork": ["couvertik"], "knife": ["couvertik"], "spoon": ["couvertik"], "scissors": ["couvertik"], "chair": ["chaisou"], "couch": ["chaisou"], "bench": ["chaisou"], "dining table": ["chaisou"], "bed": ["chaisou"], "suitcase": ["valizo"], "handbag": ["valizo"], "backpack": ["valizo"], "tie": ["valizo"], "clock": ["horlogeon"], "book": ["livrombre"], "vase": ["livrombre"], "teddy bear": ["livrombre"], "umbrella": ["parapluche"], "kite": ["parapluche"], "skateboard": ["skatoon"], "frisbee": ["skatoon"], "sports ball": ["skatoon"], "surfboard": ["skatoon"], "traffic light": ["feutrix"], "fire hydrant": ["bornix"], "stop sign": ["stopik"], "parking meter": ["horodor"], "bird": ["lunaris"], "cat": ["lunaris"], "dog": ["lunaris"]};
+
+Object.assign(SPECIES, EXTRA_SPECIES);
+LABELPOOL['cell phone']=['fonix','prisette'];for(const f of ['banana','orange','apple'])LABELPOOL[f]=['pelurin','pommelin'];LABELPOOL['tie']=['cravatix','valizo'];
