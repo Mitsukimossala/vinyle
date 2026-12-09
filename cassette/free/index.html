@@ -1763,40 +1763,21 @@ function init(){if(!document.body)return;if(!W.parentNode){const c=document.getE
 new MutationObserver(()=>{tag();row()}).observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener("DOMContentLoaded",init);init();addEventListener("resize",place);setTimeout(init,500)})();</script>
 <style>
-html.ssx #crate.shop{background:#1a110b var(--ssimg) center center/cover no-repeat!important}
-html.ssx #crate.shop::before,html.ssx #crate.shop::after{display:none!important}
-html.ssx #shWall,html.ssx #shSign,html.ssx #shSub,html.ssx #shTag,html.ssx #shFront,html.ssx #shHint,html.ssx #shIn .fk{display:none!important}
-html.ssx #shBin{background:none!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important}
-html.ssx #shIn{left:0!important;right:0!important;top:0!important;bottom:0!important;grid-template-rows:var(--ssrows)!important;row-gap:var(--ssgap)!important;grid-auto-columns:var(--sscol)!important;column-gap:5px!important;padding:0 6px;align-content:stretch!important}
-html.ssx #shIn .sp{width:calc(var(--sscol) - 4px)!important;height:calc(100% - 6px);align-self:end;border-radius:4px 4px 2px 2px;box-shadow:inset -3px 0 0 rgba(0,0,0,.35),inset 2px 0 0 rgba(255,255,255,.18),0 0 0 1px rgba(255,255,255,.18),3px 6px 10px rgba(0,0,0,.55)!important;transform-origin:50% 100%}
-html.ssx #shIn .sp::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,rgba(255,255,255,.22),rgba(255,255,255,0) 35%,rgba(255,255,255,0) 75%,rgba(255,255,255,.1));pointer-events:none}
-html.ssx #shIn .sp:nth-child(5n+1){rotate:-1.6deg}html.ssx #shIn .sp:nth-child(5n+2){rotate:1deg}html.ssx #shIn .sp:nth-child(5n+3){rotate:-.5deg}html.ssx #shIn .sp:nth-child(5n+4){rotate:1.8deg}html.ssx #shIn .sp:nth-child(5n){rotate:.3deg}
-html.ssx #crate.shop #search{background-color:rgba(20,12,6,.6)!important}
+#shIn .fk,#shIn .sp.dup{display:none!important}
+#shIn .sp:not(.fk){box-shadow:inset -2px 0 0 rgba(0,0,0,.35),inset 2px 0 0 rgba(255,255,255,.14),0 0 0 .5px rgba(255,255,255,.12),2px 5px 8px rgba(0,0,0,.45)!important}
+#shIn .sp:not(.fk)::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,rgba(255,255,255,.2),rgba(255,255,255,0) 32%,rgba(255,255,255,0) 78%,rgba(255,255,255,.08));pointer-events:none}
+#shBin{height:330px!important}#shHint{top:calc(env(safe-area-inset-top) + 634px)!important}
+#shIn.one{grid-template-rows:118px!important}#shBin.one{height:200px!important}
+#shIn .sp span.fit2{white-space:normal!important;line-height:1.02;text-overflow:clip}
 </style>
-<script>/* Boutiques : Classique / Caisse du soir / Deux caisses / Étagère & platine (coordonnées en px de l'image 852×1846) */
-(function(){const SS=[["classique","Classique"],["soir","Caisse du soir"],["deux","Deux caisses"],["etagere","Étagère & platine"]];
-const D={soir:{img:"/cassette/ss1.jpg",x:[50,808],rows:[[590,872],[895,1214],[1236,1556]],tabs:508,search:1684},
- deux:{img:"/cassette/ss2.jpg",x:[48,816],rows:[[658,985],[1120,1482]],tabs:563,search:1684},
- etagere:{img:"/cassette/ss3.jpg",x:[28,786],rows:[[594,905],[935,1252]],tabs:522,search:1640}};
-const get=()=>{const v=localStorage.getItem("shopsc");return SS.some(s=>s[0]===v)?v:"soir"};
-const P=["left","top","width","height","right","bottom"];
-function clr(el,ps){if(el)ps.forEach(p=>el.style.removeProperty(p))}
-function lay(){const C=document.getElementById("crate"),v=get(),h=document.documentElement;h.classList.toggle("ssx",v!=="classique");
- const B=document.getElementById("shBin"),T=document.getElementById("dividers"),Q=document.getElementById("search"),I=document.getElementById("shIn");
- if(v==="classique"||!C){clr(B,P);clr(T,["top"]);clr(Q,["bottom","top"]);return}
- const d=D[v];h.style.setProperty("--ssimg",`url(${d.img})`);const w=C.clientWidth||innerWidth,H=C.clientHeight||innerHeight,s=Math.max(w/852,H/1846),ox=(w-852*s)/2,oy=(H-1846*s)/2;
- const X=x=>ox+x*s,Y=y=>oy+y*s,st=(el,p,val)=>el&&el.style.setProperty(p,val,"important");
- const top=Y(d.rows[0][0]),bot=Y(d.rows[d.rows.length-1][1]);
- st(B,"left",X(d.x[0])+"px");st(B,"width",(X(d.x[1])-X(d.x[0]))+"px");st(B,"right","auto");st(B,"top",top+"px");st(B,"height",(bot-top)+"px");st(B,"bottom","auto");
- const rh=d.rows.map(r=>((r[1]-r[0])*s).toFixed(1)+"px").join(" ");const gap=d.rows.length>1?((d.rows[1][0]-d.rows[0][1])*s):0;
- h.style.setProperty("--ssrows",rh);h.style.setProperty("--ssgap",gap.toFixed(1)+"px");
- const inner=X(d.x[1])-X(d.x[0])-12;const n=Math.max(5,Math.round(inner/62));h.style.setProperty("--sscol",(inner/n-5).toFixed(1)+"px");
- st(T,"top",(Y(d.tabs)-6)+"px");st(Q,"top",Y(d.search)+"px");st(Q,"bottom","auto")}
-function row(){const S=document.getElementById("set");if(!S||S.querySelector("#ssRow"))return;const f=[...S.querySelectorAll(".row")].find(x=>/Magasin/.test((x.querySelector("b")||{}).textContent||""));if(!f)return;
- const r=document.createElement("div");r.className="row";r.id="ssRow";r.innerHTML='<b>Boutique</b><div class="opts">'+SS.map(([v,l])=>`<button data-ss="${v}" class="${get()===v?"sel":""}">${l}</button>`).join("")+"</div>";f.parentNode.insertBefore(r,f);
- r.addEventListener("click",e=>{const b=e.target.closest("[data-ss]");if(!b)return;e.stopPropagation();localStorage.setItem("shopsc",b.dataset.ss);r.querySelectorAll("[data-ss]").forEach(x=>x.classList.toggle("sel",x===b));lay()})}
-new MutationObserver(()=>{row()}).observe(document.documentElement,{childList:true,subtree:true});
-setInterval(()=>{const C=document.getElementById("crate");if(C&&C.classList.contains("shop")&&getComputedStyle(C).display!=="none")lay()},400);
-addEventListener("resize",lay);document.addEventListener("DOMContentLoaded",lay)})();</script>
+<script>/* Bac classique amélioré : vrais sons seulement, pas de doublons, titres ajustés */
+(function(){function tidy(){const I=document.getElementById("shIn");if(!I)return;const seen=new Set();let n=0;
+ I.querySelectorAll(".sp:not(.fk)").forEach(sp=>{const sn=sp.querySelector("span");const k=(sp.dataset.i&&window.crateItems&&crateItems[sp.dataset.i]?((crateItems[sp.dataset.i].name||"")+"|"+(crateItems[sp.dataset.i].uri||crateItems[sp.dataset.i].id||"")):"")||(sn?sn.textContent:"");
+  const kk=(sn?sn.textContent.trim().toLowerCase():k);if(seen.has(kk))sp.classList.add("dup");else{seen.add(kk);n++}
+  if(sn&&!sn.dataset.fit){sn.dataset.fit=1;const ov=()=>sn.scrollHeight>sn.clientHeight+1;if(ov()){const f0=parseFloat(getComputedStyle(sn).fontSize);let f=f0;for(let t=0;t<4&&ov();t++){f*=.9;sn.style.fontSize=f+"px"}
+   if(ov()){sn.classList.add("fit2");sn.style.fontSize=(f0*.62)+"px";if(ov()||sn.scrollWidth>sp.clientWidth-8){sn.classList.remove("fit2");sn.style.fontSize=f+"px"}}}}});
+ const B=document.getElementById("shBin");const one=n>0&&n*53<(I.clientWidth||360);I.classList.toggle("one",one);B&&B.classList.toggle("one",one);
+ const Q=document.getElementById("search"),Hn=document.getElementById("shHint"),C=document.getElementById("crate");if(B&&Q&&C&&C.classList.contains("shop")){const cb=C.getBoundingClientRect(),bb=B.getBoundingClientRect();if(bb.height){const y=bb.bottom-cb.top+C.scrollTop;Hn&&Hn.style.setProperty("top",(y+12)+"px","important");Q.style.setProperty("top",(y+44)+"px","important");Q.style.setProperty("bottom","auto","important")}}}
+setInterval(tidy,300);})();</script>
 </body>
 </html>
