@@ -1,4 +1,4 @@
-import { SPECIES, STARTERS, TYPES, mult, fromObject, rollRarity, rollStats, statsOf, img, RARITY, FR, PERMA, spotSpecies } from './data.js';
+import { SPECIES, STARTERS, TYPES, mult, fromObject, rollRarity, rollStats, statsOf, img, RARITY, FR, PERMA, spotSpecies, EVO } from './data.js';
 
 /* ============ API (Supabase RPC, publishable key only) ============ */
 const SB = 'https://rbuxtuftbcmesobxdawz.supabase.co', PK = 'sb_publishable_d-A7OMACyAEkLOv_BYaWeA_DdKNUv3K';
@@ -324,7 +324,26 @@ window.openCreature = id => {
   <div class="hp" style="margin-top:8px"><i style="width:${Math.min(100, c.xp / (c.level * 40) * 100)}%"></i></div><div class="k" style="margin-top:4px">XP ${c.xp}/${c.level * 40}</div></div>
   <div class="pn"><div class="lb">Stats</div>${[['PV', 'pv'], ['Attaque', 'atk'], ['Défense', 'def'], ['Vitesse', 'vit']].map(([l, k]) => `<div class="row" style="font-size:13px;margin:6px 0"><span style="width:70px;color:var(--mut)">${l}</span><div class="hp" style="flex:1"><i style="width:${Math.min(100, st[k] / 1.2)}%"></i></div><b style="width:30px;text-align:right">${st[k]}</b></div>`).join('')}</div>
   <div class="pn"><div class="lb">Attaques</div>${s.moves.map(m => `<div class="row" style="justify-content:space-between;padding:7px 0;font-size:14px"><b>${m.n}</b><span><span class="tp" style="background:${TYPES[m.t].c}">${TYPES[m.t].i}</span> ${m.p}</span></div>`).join('')}</div>
+  ${EVO[c.species] ? `<div class="pn"><div class="lb">Évolution</div><div class="row" style="gap:12px"><img src="${img(EVO[c.species].to)}" style="width:70px;height:70px;object-fit:contain;${c.level >= EVO[c.species].lvl ? '' : 'filter:brightness(0) drop-shadow(0 0 6px #d4af37aa)'}"><div style="flex:1;font-size:13px">${c.level >= EVO[c.species].lvl ? `<b style="color:var(--g2)">${SPECIES[EVO[c.species].to].name}</b> est prêt à apparaître !` : `Évolue au <b style="color:var(--g2)">niveau ${EVO[c.species].lvl}</b>. Gagne des combats pour monter.`}</div></div>${c.level >= EVO[c.species].lvl ? `<button class="btn" style="margin-top:10px" onclick="evolve('${c.id}')">✨ Faire évoluer</button>` : ''}</div>` : ''}
   <div style="padding:0 16px"><button class="btn" onclick="openBattle('${c.id}')">⚔️ Combattre avec</button>${QL ? arLink(c.species).replace('class="arbtn"', 'class="btn ghost" style="display:block;text-align:center;margin-top:10px;text-decoration:none"') : ''}</div>`);
+};
+
+
+window.evolve = async id => {
+  const c = ME.catches.find(x => x.id === id), from = c.species, to = EVO[from].to;
+  sheet(null); clearWorld(); banner(null); await startCam();
+  const el = creatureEl(from, null); const a = anchor(el, { d: 2.8, h: 1 });
+  banner('QUOI ?!', `${esc(c.nickname || SPECIES[from].name)} évolue…`);
+  const im = el.querySelector('img');
+  for (let i = 0; i < 7; i++) { await sleep(420 - i * 45); im.style.filter = i % 2 ? 'brightness(1)' : 'brightness(0) invert(1) drop-shadow(0 0 30px #f6e27a)'; burst(W() / 2, H() * .55, 'gold', 14) }
+  try {
+    await rpc('pd_evolve', { p_key: KEY, p_id: id });
+    flash('#fff8d0'); burst(W() / 2, H() * .55, 'gold', 120); navigator.vibrate?.([60, 40, 160]);
+    im.src = img(to); im.style.filter = ''; a.h = 1.25;
+    banner('ÉVOLUTION !', `${esc(c.nickname || SPECIES[from].name)} est devenu ${SPECIES[to].name} !`);
+    await refresh();
+  } catch (e) { im.style.filter = ''; toast(esc(e.message)) }
+  setUI(`<div class="row"><button class="btn ghost" onclick="openCollection()">Collection</button><button class="btn" onclick="screenMain()">Continuer</button></div>`);
 };
 
 /* ---- Trainer card ---- */
@@ -365,7 +384,7 @@ window.openBattle = async (mineId) => {
   await refresh(); if (!ME.catches.length) return toast('Il te faut un Mal !');
   const opp = await rpc('pd_opponents', { p_key: KEY });
   const mine = mineId || (ME.catches.find(c => c.starter) || ME.catches[0]).id;
-  const wild = { id: null, name: 'Dresseur fantôme', team: [{ id: null, species: Object.keys(SPECIES).filter(k => k !== 'aurifex')[Math.floor(Math.random() * 12)], level: Math.max(3, (ME.catches.find(c => c.id === mine)?.level || 5) - 1 + Math.floor(Math.random() * 3)), rarity: 1, stats: rollStats(), nickname: null }] };
+  const wild = { id: null, name: 'Dresseur fantôme', team: [{ id: null, species: (l => l[Math.floor(Math.random() * l.length)])(Object.keys(SPECIES).filter(k => !['aurifex', 'obsidra', 'horodor'].includes(k) && !Object.values(EVO).some(e => e.to === k))), level: Math.max(3, (ME.catches.find(c => c.id === mine)?.level || 5) - 1 + Math.floor(Math.random() * 3)), rarity: 1, stats: rollStats(), nickname: null }] };
   const list = [...opp.filter(o => o.team.length), wild];
   sheet(`<div class="sh-h"><div><div class="k">Combat AR</div><h2>Choisis ton duel</h2></div><button class="x" onclick="closeSheet()">✕</button></div>
   <div class="pn"><div class="lb">Ton Mal</div><div style="display:flex;gap:8px;overflow-x:auto">${ME.catches.map(c => `<button class="cc ${c.id === mine ? 'r5b' : ''}" style="flex:none;width:96px;color:var(--fg)" onclick="openBattle('${c.id}')"><img src="${img(c.species)}" style="height:60px"><div style="font-size:11px;font-weight:800">${esc(c.nickname || SPECIES[c.species].name)}<br>Niv. ${c.level}</div></button>`).join('')}</div></div>
