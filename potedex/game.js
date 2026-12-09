@@ -7,6 +7,7 @@ import { initRaids } from './raids.js';
 import { initTrades } from './echanges.js';
 import { loadMobileNet, classifyExtra, fromExtra, EXTRA_OBJECTS } from './extra.js';
 import { POOL } from './data.js';
+import { initRares, maybeRare } from './rares.js';
 import { SPECIES, STARTERS, TYPES, mult, fromObject, rollRarity, rollStats, statsOf, img, RARITY, FR, PERMA, spotSpecies, EVO } from './data.js';
 
 /* ============ API (Supabase RPC, publishable key only) ============ */
@@ -390,12 +391,12 @@ window.scan = async () => {
     } catch (e) { console.warn('extra', e) }
     if (found && !xsp) await lockBox(found.bbox, FR[found.class] || found.class, SRC());
     fr.remove();
-    if (xsp) { flash('#f6e27a'); burst(W() / 2, H() * .42, 'gold', 40); banner(`OBJET DÉTECTÉ : ${esc(String(xlab).toUpperCase())}`, `Un Mal ${TYPES[SPECIES[xsp].type].i} ${SPECIES[xsp].type} se cachait dedans !`); await sleep(900); return encounter(xsp, rollRarity(xsp), 'scan', null) }
+    if (xsp) { flash('#f6e27a'); burst(W() / 2, H() * .42, 'gold', 40); banner(`OBJET DÉTECTÉ : ${esc(String(xlab).toUpperCase())}`, `Un Mal ${TYPES[SPECIES[xsp].type].i} ${SPECIES[xsp].type} se cachait dedans !`); await sleep(900); { const R = maybeRare(xsp, rollRarity(xsp)); if (R.zone) { banner(`${R.zone.i} ZONE RARE : ${esc(R.zone.name.toUpperCase())}`, `Un Mal rare a pris sa place : ${SPECIES[R.sp].name} !`); flash('#f6e27a'); await sleep(1200) } return encounter(R.sp, R.rarity, 'scan', null) } }
     if (!found) { const dark = lum(SRC()) < 55; banner('RIEN ICI…', dark ? 'Pas assez de lumière : allume ou rapproche-toi d\'une lampe.' : (lastAll.some(p => p.class === 'person') ? 'Je ne transforme pas les humains 😄 Vise un objet : canette, plante, vélo, chaise…' : 'Rapproche-toi de l\'objet et garde-le bien au centre.')); setTimeout(() => banner(null), 3200); return }
-    const sp = fromObject(found.class), rar = rollRarity(sp);
+    let sp = fromObject(found.class), rar = rollRarity(sp); const RZ = maybeRare(sp, rar); sp = RZ.sp; rar = RZ.rarity;
     flash('#f6e27a'); burst(W() / 2, H() * .42, 'gold', 40);
     banner(`OBJET DÉTECTÉ : ${esc((FR[found.class] || found.class).toUpperCase())}`, `Un Mal ${TYPES[SPECIES[sp].type].i} ${SPECIES[sp].type} se cachait dedans !`);
-    await sleep(900); encounter(sp, rar, 'scan', null);
+    await sleep(900); if (RZ.zone) { banner(`${RZ.zone.i} ZONE RARE : ${esc(RZ.zone.name.toUpperCase())}`, `Un Mal rare a pris sa place : ${SPECIES[sp].name} !`); flash('#f6e27a'); await sleep(1200) } encounter(sp, rar, 'scan', null);
   } catch (e) { fr.remove(); banner(null); toast('Scan impossible : ' + esc(e.message)) }
   finally { scanning = false }
 };
@@ -461,7 +462,7 @@ window.openCreature = id => {
   <div class="hp" style="margin-top:8px"><i style="width:${Math.min(100, c.xp / (c.level * 40) * 100)}%"></i></div><div class="k" style="margin-top:4px">XP ${c.xp}/${c.level * 40}</div></div>
   <div class="pn"><div class="lb">Stats</div>${[['PV', 'pv'], ['Attaque', 'atk'], ['Défense', 'def'], ['Vitesse', 'vit']].map(([l, k]) => `<div class="row" style="font-size:13px;margin:6px 0"><span style="width:70px;color:var(--mut)">${l}</span><div class="hp" style="flex:1"><i style="width:${Math.min(100, st[k] / 1.2)}%"></i></div><b style="width:30px;text-align:right">${st[k]}</b></div>`).join('')}</div>
   <div class="pn"><div class="lb">Attaques</div>${s.moves.map(m => `<div class="row" style="justify-content:space-between;padding:7px 0;font-size:14px"><b>${m.n}</b><span><span class="tp" style="background:${TYPES[m.t].c}">${TYPES[m.t].i}</span> ${m.p}</span></div>`).join('')}</div>
-  ${EVO[c.species] ? `<div class="pn"><div class="lb">Évolution</div><div class="row" style="gap:12px"><img src="${img(EVO[c.species].to)}" style="width:70px;height:70px;object-fit:contain;${c.level >= EVO[c.species].lvl ? '' : 'filter:brightness(0) drop-shadow(0 0 6px #d4af37aa)'}"><div style="flex:1;font-size:13px">${c.level >= EVO[c.species].lvl ? `<b style="color:var(--g2)">${SPECIES[EVO[c.species].to].name}</b> est prêt à apparaître !` : `Évolue au <b style="color:var(--g2)">niveau ${EVO[c.species].lvl}</b>. Gagne des combats pour monter.`}</div></div>${c.level >= EVO[c.species].lvl ? `<button class="btn" style="margin-top:10px" onclick="evolve('${c.id}')">✨ Faire évoluer</button>` : ''}</div>` : ''}
+  ${EVO[c.species] ? `<div class="pn"><div class="lb">Évolution</div><div class="row" style="gap:12px"><img src="${img(EVO[c.species].to)}" style="width:70px;height:70px;object-fit:contain;${c.level >= EVO[c.species].lvl ? '' : 'filter:brightness(0) drop-shadow(0 0 6px #d4af37aa)'}"><div style="flex:1;font-size:13px">${c.level >= EVO[c.species].lvl ? `<b style="color:var(--g2)">${SPECIES[EVO[c.species].to].name}</b> est prêt à apparaître !` : `Évolue au <b style="color:var(--g2)">niveau ${EVO[c.species].lvl}</b>. Gagne des combats pour monter.<div class="hp" style="margin-top:6px"><i style="width:${Math.min(100, c.level / EVO[c.species].lvl * 100)}%"></i></div><div class="k" style="margin-top:3px">Niv. ${c.level} / ${EVO[c.species].lvl} · encore ${EVO[c.species].lvl - c.level} niveau${EVO[c.species].lvl - c.level > 1 ? 'x' : ''}</div>`}</div></div>${c.level >= EVO[c.species].lvl ? `<button class="btn" style="margin-top:10px" onclick="evolve('${c.id}')">✨ Faire évoluer</button>` : ''}</div>` : ''}
   <div style="padding:0 16px"><button class="btn" onclick="openBattle('${c.id}')">⚔️ Combattre avec</button>${c.starter ? '' : `<button class="btn ghost" style="margin-top:10px" onclick="openTrade('${c.id}')">🔁 Échanger ce Mal</button>`}${QL ? arLink(c.species).replace('class="arbtn"', 'class="btn ghost" style="display:block;text-align:center;margin-top:10px;text-decoration:none"') : ''}</div>`);
 };
 
@@ -712,6 +713,7 @@ async function boot() {
     return;
   }
   screenMain();
+  if (!window.__rares) try { window.__rares = 1; initRares() } catch (e) { console.warn('rares', e) }
   if (!window.MAP) try { window.MAP = initMap({ rpc, key: () => KEY, me: () => ME, toast, esc, encounter, SPECIES, TYPES, RARITY, img, EVO }); window.MAP.onMain?.() } catch (e) { console.warn('map', e) }
   if (!window.PVP) window.PVP = initPvp({ rpc, key: () => KEY, me: () => ME, esc, img, SPECIES, TYPES, sheet, toast, setUI, banner, sleep, burst, flash, floatText, screenShake, moveName, center, creatureEl, anchor, clearWorld, startCam, askMotion, refresh, screenMain, W, H });
   if (!window.CARDS) { window.CARDS = initCards({ rpc, key: () => KEY, me: () => ME, esc, img, SPECIES, TYPES, RARITY, sheet, toast, refresh }); window.CARDS.photos() }
