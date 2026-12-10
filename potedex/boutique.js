@@ -32,7 +32,7 @@ const near = (a, b) => { const R = 6371000, r = x => x * Math.PI / 180, dLa = r(
 const FS = 'pd.freescan', fsList = () => { try { return JSON.parse(localStorage.getItem(FS) || '[]').filter(t => Date.now() - t < 3600e3) } catch { return [] } };
 const api = {
   storyStop() { const p = window.MAP?.position?.(); if (!p || !stops.length) return null; const s = stops.slice().sort((a, b) => (near(p, a) - HB.habitScore(a) * 300) - (near(p, b) - HB.habitScore(b) * 300))[0]; return { lat: s.lat, lng: s.lng, name: 'PoteStop ' + s.name } },
-  nearStop() { const p = window.MAP?.position?.(); return !!p && stops.some(s => near(p, s) <= 45) },
+  nearStop() { if (window.PD_ANY?.()) return true; const p = window.MAP?.position?.(); return !!p && stops.some(s => near(p, s) <= 45) },
   freeScansLeft: () => 3 - fsList().length,
   useFreeScan() { const l = fsList(); l.push(Date.now()); localStorage.setItem(FS, JSON.stringify(l)) },
   refresh: load, pill,

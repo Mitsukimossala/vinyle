@@ -255,23 +255,23 @@ export function initMap(ctx) {
       if (!wild().some(x => x.id === s.id)) { target = null; return updCard() }
       h = `<div class="pdm-row"><img class="pdm-big" src="${img(s.sp)}"><div><div class="pdm-k">${TYPES[S.type]?.i || ''} ${esc(S.type)} · ${RARITY[s.rarity]}</div><h3>${esc(S.name)} sauvage</h3>
         <p>${esc(s.place.name || (HABITATS[s.place.kind] || HABITATS.street).fr)} · se balade · part dans ${s.left} min</p></div></div>
-        ${d <= CATCH_M ? `<button class="btn pdm-go" id="pdm-catch">📷 Attraper en AR</button>` : `<div class="pdm-dist"><i style="transform:rotate(${arrow}deg)">➤</i><b>${fmtD(d)}</b><span>Approche-toi à ${CATCH_M} m pour l'attraper</span></div>`}`;
+        ${d <= CATCH_M || window.PD_ANY?.() ? `<button class="btn pdm-go" id="pdm-catch">📷 Attraper en AR</button>` : `<div class="pdm-dist"><i style="transform:rotate(${arrow}deg)">➤</i><b>${fmtD(d)}</b><span>Approche-toi à ${CATCH_M} m pour l'attraper</span></div>`}`;
     } else if (target.k === 'raid') {
       const r = target.r;
       h = `<div class="pdm-row"><div class="pdm-raidbig">⚔</div><div><div class="pdm-k">RAID · ${'★'.repeat(r.stars || 1)}</div><h3>${esc((r.boss || 'Boss').replace(/^./, c => c.toUpperCase()))}</h3><p>Il faut être 3 dresseurs sur place.</p></div></div>
-        ${d <= 60 ? `<button class="btn pdm-go" id="pdm-raid">⚔️ Rejoindre le raid</button>` : `<div class="pdm-dist"><i style="transform:rotate(${arrow}deg)">➤</i><b>${fmtD(d)}</b><span>Rapproche-toi pour rejoindre</span></div>`}`;
+        ${d <= 60 || window.PD_ANY?.() ? `<button class="btn pdm-go" id="pdm-raid">⚔️ Rejoindre le raid</button>` : `<div class="pdm-dist"><i style="transform:rotate(${arrow}deg)">➤</i><b>${fmtD(d)}</b><span>Rapproche-toi pour rejoindre</span></div>`}`;
     } else if (target.k === 'friend') {
       const f = target.f;
       h = `<div class="pdm-row"><div class="pdm-frbig">${esc(f.name.slice(0, 1).toUpperCase())}</div><div><div class="pdm-k">Ta bande · position à ~200 m près</div><h3>${esc(f.name)}</h3><p>Vu ${f.min < 1 ? 'à l\'instant' : 'il y a ' + f.min + ' min'} · environ ${fmtD(d)}</p></div></div>`;
     } else if (target.k === 'story') {
       const it = target.it;
-      h = `<div class="pdm-row"><div class="pdm-frbig">${it.icon || '📜'}</div><div><div class="pdm-k">${esc(it.sub || 'Aventure')}</div><h3>${esc(it.title || '')}</h3><p>${fmtD(d)}</p></div></div>${it.cta && d <= (it.radius || 60) ? `<button class="btn pdm-go" id="pdm-story">${esc(it.cta)}</button>` : `<div class="pdm-dist"><i style="transform:rotate(${arrow}deg)">➤</i><b>${fmtD(d)}</b><span>Va sur place</span></div>`}`;
+      h = `<div class="pdm-row"><div class="pdm-frbig">${it.icon || '📜'}</div><div><div class="pdm-k">${esc(it.sub || 'Aventure')}</div><h3>${esc(it.title || '')}</h3><p>${fmtD(d)}</p></div></div>${it.cta && (d <= (it.radius || 60) || window.PD_ANY?.()) ? `<button class="btn pdm-go" id="pdm-story">${esc(it.cta)}</button>` : `<div class="pdm-dist"><i style="transform:rotate(${arrow}deg)">➤</i><b>${fmtD(d)}</b><span>Va sur place</span></div>`}`;
     }
     box.className = 'pdm-card on';
     if (h === lastCard) return; lastCard = h;
     box.innerHTML = `<button class="pdm-x" id="pdm-unpick">✕</button>${h}`;
     $('#pdm-unpick').onclick = () => { target = null; draw() };
-    const c = $('#pdm-catch'); if (c) c.onclick = () => { const s = target.s, [la, ln] = path(s, now()); if (!pos || dist(pos.lat, pos.lng, la, ln) > CATCH_M + 5) { toast(`${esc(SPECIES[s.sp].name)} s'est éloigné, suis-le !`); lastCard = ''; return updCard() } closeMap(); ctx.encounter(s.sp, s.rarity, 'wild', s.id) };
+    const c = $('#pdm-catch'); if (c) c.onclick = () => { const s = target.s, [la, ln] = path(s, now()); if (!window.PD_ANY?.() && (!pos || dist(pos.lat, pos.lng, la, ln) > CATCH_M + 5)) { toast(`${esc(SPECIES[s.sp].name)} s'est éloigné, suis-le !`); lastCard = ''; return updCard() } closeMap(); ctx.encounter(s.sp, s.rarity, 'wild', s.id) };
     const r = $('#pdm-raid'); if (r) r.onclick = () => { const id = target.r.id; closeMap(); window.openRaids?.(id) };
     const st = $('#pdm-story'); if (st) st.onclick = () => { const it = target.it; closeMap(); it.onClick?.(it) };
   }

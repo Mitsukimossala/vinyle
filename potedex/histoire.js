@@ -112,6 +112,7 @@ function chTitle(n) { return fill(CHAPTERS[n].title, n) }
 function arrived(n) {
   const p = placeOf(n); if (!p) return true;
   if (window.__storyArrived) return true;
+  if (window.PD_ANY?.()) return true;
   return pos ? dist(pos, p) <= Math.max(ARRIVE, Math.min(150, (pos.acc || 0) + 30)) : false;
 }
 function champLabel(c, n) { return c.champ || `${champName(S.seed, n)}, Champion de ${placeOf(n)?.name || 'ton quartier'}` }

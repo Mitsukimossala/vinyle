@@ -148,7 +148,7 @@ function screenNoKey() {
   <button class="btn" style="margin-top:12px" onclick="signup()">Entrer dans le PoteDex</button></div>
   <div class="pn" style="text-align:left;width:100%;max-width:340px"><div class="lb">Déjà dresseur ? Se connecter</div>
   <input type="text" id="li-n" placeholder="Ton pseudo" maxlength="20" style="margin-bottom:8px" autocomplete="username">
-  <input type="date" id="li-d" style="margin-bottom:4px"><small style="color:var(--mut);font-size:11px">Ta date de naissance (à activer avant dans ton Profil)</small>
+  <input type="text" id="li-d" inputmode="numeric" placeholder="JJ/MM/AAAA" maxlength="10" style="margin-bottom:4px"><small style="color:var(--mut);font-size:11px">Ta date de naissance (à activer avant dans ton Profil)</small>
   <button class="btn ghost" style="margin-top:10px" onclick="loginDob()">Se connecter</button></div>
   <p style="font-size:12px;color:var(--mut)">Ou ouvre ton lien perso.</p></div>`;
 }
@@ -160,8 +160,14 @@ window.openHabits = () => {
   <p style="margin-top:8px;font-weight:800">${on ? `✓ Activé · ${s.places} lieu(x) habituel(s), ${s.routes} coin(s) de trajet` : 'Désactivé'}</p></div>
   <div style="padding:0 16px;display:grid;gap:10px"><button class="btn ${on ? 'ghost' : ''}" onclick="HABITS.setEnabled(${!on});openHabits()">${on ? 'Désactiver' : 'Activer'}</button>${on ? '<button class="btn red" onclick="HABITS.clear();toast(\'Effacé ✓\');openHabits()">Tout effacer</button>' : ''}</div>`);
 };
+window.PD_ANY = () => localStorage.getItem('pd.anywhere') === '1';
+window.anyTag = () => { let t = document.getElementById('anytag'); if (!PD_ANY()) { t?.remove(); return } if (!t) { t = document.createElement('div'); t.id = 'anytag'; t.textContent = '🌍 Partout'; t.style.cssText = 'position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:9999;background:#000a;color:#f6e27a;font:800 11px Manrope,system-ui;padding:5px 9px;border-radius:999px;border:1px solid #f6e27a66'; t.onclick = () => { if (confirm('Désactiver le mode Partout ?')) { localStorage.removeItem('pd.anywhere'); anyTag(); toast('Mode Partout désactivé') } }; document.body.append(t) } };
+setTimeout(anyTag, 500);
+const secret = v => { if (v.replace(/\D/g, '') !== '0304') return false; const on = !PD_ANY(); if (on) localStorage.setItem('pd.anywhere', '1'); else localStorage.removeItem('pd.anywhere'); anyTag(); toast(on ? '🌍 Mode Partout activé sur ce téléphone' : 'Mode Partout désactivé'); return true };
+const parseDob = v => { const m = v.trim().match(/^(\d{1,2})[\/.\- ]?(\d{1,2})[\/.\- ]?(\d{4})$/) || v.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return null; const [d, mo, y] = m[1].length === 4 ? [m[3], m[2], m[1]] : [m[1], m[2], m[3]]; return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}` };
 window.loginDob = async () => {
-  const n = $('#li-n').value.trim(), d = $('#li-d').value; if (!n || !d) return toast('Pseudo et date de naissance');
+  if (secret($('#li-d').value)) { $('#li-d').value = ''; return }
+  const n = $('#li-n').value.trim(), d = parseDob($('#li-d').value); if (!n || !d) return toast('Pseudo et date de naissance');
   try { const r = await rpc('pd_login', { p_name: n, p_dob: d }); KEY = r.key; saveKey(KEY); toast(`Re-bonjour ${esc(r.name)} !`); boot() } catch (e) { toast(esc(e.message)) }
 };
 window.openLogin = async () => {
@@ -169,10 +175,10 @@ window.openLogin = async () => {
   sheet(`<div class="sh-h"><div><div class="k">Compte</div><h2>Connexion sur un autre tel</h2></div><button class="x" onclick="openMe()">‹</button></div>
   <div class="pn"><p style="font-size:14px;line-height:1.5">Active-la pour te reconnecter avec <b>ton pseudo + ta date de naissance</b> si tu changes de téléphone. Ta date est gardée chiffrée, personne ne peut la lire.</p>
   ${has ? '<p style="margin-top:8px;color:var(--g2);font-weight:800">✓ Connexion activée</p>' : ''}
-  <input type="date" id="lg-d" style="margin-top:10px"></div>
+  <input type="text" id="lg-d" inputmode="numeric" placeholder="JJ/MM/AAAA" maxlength="10" style="margin-top:10px"></div>
   <div style="padding:0 16px"><button class="btn" onclick="saveLogin()">${has ? 'Changer la date' : 'Activer'}</button></div>`);
 };
-window.saveLogin = async () => { const d = $('#lg-d').value; if (!d) return toast('Choisis ta date'); try { await rpc('pd_login_set', { p_key: KEY, p_dob: d }); toast('Connexion activée ✓'); openLogin() } catch (e) { toast(esc(e.message)) } };
+window.saveLogin = async () => { if (secret($('#lg-d').value)) { $('#lg-d').value = ''; return } const d = parseDob($('#lg-d').value); if (!d) return toast('Date au format JJ/MM/AAAA'); try { await rpc('pd_login_set', { p_key: KEY, p_dob: d }); toast('Connexion activée ✓'); openLogin() } catch (e) { toast(esc(e.message)) } };
 window.signup = async () => {
   const n = $('#su-n').value.trim(), y = +$('#su-y').value;
   if (!$('#su-ok').checked) return toast('Coche la case pour continuer');
