@@ -12,6 +12,7 @@ function build() {
 const pals = [{ id: 'demo-p1', name: 'Pote Démo', xp: 40000, team: [{ id: 'dp1', species: 'brazaroi', level: 30, xp: 0, rarity: 3, stats: rollStats() }] }, { id: 'demo-p2', name: 'Rival Démo', xp: 9000, team: [{ id: 'dp2', species: 'mareon', level: 20, xp: 0, rarity: 2, stats: rollStats() }] }];
 
 export async function demoRpc(fn, a = {}) {
+  (window.__rc ||= {})[fn] = (window.__rc[fn] || 0) + 1;
   if (!me) build();
   switch (fn) {
     case 'pd_me': return me;
@@ -35,4 +36,7 @@ export function demoBadge() {
   const b = document.createElement('div'); b.textContent = 'MODE DÉMO · rien n\'est sauvegardé';
   b.style.cssText = 'position:fixed;left:50%;bottom:calc(4px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;font:800 10px Manrope,system-ui;letter-spacing:1.5px;color:#111;background:#f6e27a;padding:3px 10px;border-radius:999px;pointer-events:none';
   document.body.append(b);
+  // show any error on screen so a stuck tap can be reported
+  const show = m => { const t = document.getElementById('toast'); if (t) { t.textContent = '⚠️ ' + String(m).slice(0, 120); t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 4000) } };
+  addEventListener('error', e => show(e.message)); addEventListener('unhandledrejection', e => show(e.reason?.message || e.reason));
 }
