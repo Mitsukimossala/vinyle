@@ -37,7 +37,7 @@ export const CHAPTERS = [
       ['nera', 'Psst. {me}. Oui, toi. Ne panique pas, je suis un hologramme. Les vrais ne traversent pas les murs.'],
       ['nera', 'Depuis quelques jours, les objets de ta ville se réveillent. On les appelle les Mals. Et toi, tu en as déjà un : {mal}.'],
       ['nera', 'Quelqu\'un essaie de les éteindre, un par un. Une bande qui se fait appeler la Grisaille.'],
-      ['nera', 'Premier test : scanne un objet autour de toi et attrape le Mal qui se cache dedans. Montre-moi ce que tu vaux.'],
+      ['nera', 'Premier test : va au PoteStop 🔷 le plus proche (regarde la Carte), scanne un objet là-bas et attrape le Mal qui se cache dedans. Montre-moi ce que tu vaux.'],
     ],
     goal: 'Attrape un Mal en scannant un objet', done: [['nera', 'Pas mal. Vraiment pas mal. Je reviens vers toi très vite. Garde ton tel chargé.']] },
 

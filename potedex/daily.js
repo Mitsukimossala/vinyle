@@ -35,8 +35,10 @@ export function progressText() { const s = load(); return `${s.ids.filter(id => 
 export function renderPill() { const e = document.getElementById('dailypill'); if (e) e.textContent = `🎯 Défis ${progressText()}` }
 export function openDaily() {
   const s = load();
+  const st = window.SHOP?.storyStop?.();
   ctx.sheet(`<div class="sh-h"><div><div class="k">Chaque jour à minuit</div><h2>Défis du jour</h2></div><button class="x" onclick="closeSheet()">✕</button></div>
   ${s.ids.map(id => { const c = POOL.find(x => x.id === id), v = s.p[id] || 0, ok = v >= c.n; return `<div class="pn"><div class="row" style="justify-content:space-between"><b>${ok ? '✅' : '🎯'} ${c.t}</b><span class="k">${v}/${c.n}</span></div><div class="hp" style="margin-top:8px"><i style="width:${v / c.n * 100}%"></i></div></div>` }).join('')}
+  <div class="pn">📍 <b>Où les faire :</b> ${st ? ctx.esc(st.name) : 'les PoteStops 🔷 de la Carte'}<br><small style="color:var(--mut)">Hors des PoteStops, 3 Mals par heure max. Les Mals rares sont sur la Carte.</small></div>
   <div class="pn" style="text-align:center"><div class="lb">Série</div><div style="font-size:28px;font-weight:900;color:var(--gold)">🔥 ${s.streak || 0}</div><div style="font-size:12px;color:var(--mut)">jours d'affilée avec les 3 défis faits</div></div>`);
 }
 export async function openLeaderboard() {

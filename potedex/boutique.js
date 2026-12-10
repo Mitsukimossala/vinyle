@@ -1,3 +1,4 @@
+import * as HB from './habits.js';
 // PoteDex · PoteCoins, Boutique, objets, Centres Pote (serveur : pd_wallet / pd_shop_buy / pd_item_use / pd_daily_claim / pd_center_heal)
 const ITEMS = [
   { id: 'orb', n: 'PoteOrbe', i: '<img src="img/poteorb.webp" style="width:30px">', p: 20, d: 'Pour capturer un Mal.' },
@@ -7,12 +8,13 @@ const ITEMS = [
   { id: 'revive', n: 'Rappel', i: '💫', p: 80, d: 'Relève ton Mal K.O. en raid, PV au max.' },
   { id: 'lure', n: 'Leurre', i: '🌸', p: 100, d: '30 min : les Mals trouvés sont plus rares.' },
 ];
-let C, W = null, orbType = 'orb', centers = [], centersAt = null;
+let stops = [], C, W = null, orbType = 'orb', centers = [], centersAt = null;
 const $ = s => document.querySelector(s);
 
 export function initShop(ctx) {
   C = ctx; window.SHOP = api; window.openShop = openShop; window.pickOrb = pickOrb;
   load(); setInterval(() => { if (!document.hidden) load() }, 60000);
+  window.HABITS = HB; setInterval(() => { const p = window.MAP?.position?.(); if (p) HB.record(p) }, 20000);
   setInterval(loadCenters, 20000); setTimeout(loadCenters, 4000);
   return api;
 }
@@ -26,7 +28,13 @@ function pill() {
 const lureOn = () => W?.lure_until && new Date(W.lure_until) > new Date();
 const mins = t => Math.max(0, Math.ceil((new Date(t) - Date.now()) / 60000));
 
+const near = (a, b) => { const R = 6371000, r = x => x * Math.PI / 180, dLa = r(b.lat - a.lat), dLn = r(b.lng - a.lng); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)) };
+const FS = 'pd.freescan', fsList = () => { try { return JSON.parse(localStorage.getItem(FS) || '[]').filter(t => Date.now() - t < 3600e3) } catch { return [] } };
 const api = {
+  storyStop() { const p = window.MAP?.position?.(); if (!p || !stops.length) return null; const s = stops.slice().sort((a, b) => (near(p, a) - HB.habitScore(a) * 300) - (near(p, b) - HB.habitScore(b) * 300))[0]; return { lat: s.lat, lng: s.lng, name: 'PoteStop ' + s.name } },
+  nearStop() { const p = window.MAP?.position?.(); return !!p && stops.some(s => near(p, s) <= 45) },
+  freeScansLeft: () => 3 - fsList().length,
+  useFreeScan() { const l = fsList(); l.push(Date.now()); localStorage.setItem(FS, JSON.stringify(l)) },
   refresh: load, pill,
   lureActive: lureOn,
   // called right before the catch roll: consumes the chosen special orb on the server, returns the bonus
@@ -77,19 +85,34 @@ async function loadCenters() {
   const p = window.MAP?.position?.(); if (!p) return;
   if (centersAt && Math.hypot(p.lat - centersAt.lat, (p.lng - centersAt.lng) * .66) < .004) return; // ~400 m
   centersAt = { lat: p.lat, lng: p.lng };
-  const q = `[out:json][timeout:20];(node(around:1200,${p.lat},${p.lng})[amenity~"^(pharmacy|library|townhall|community_centre)$"];way(around:1200,${p.lat},${p.lng})[leisure=park][name];);out center 60;`;
+  const q = `[out:json][timeout:20];(node(around:1200,${p.lat},${p.lng})[amenity~"^(pharmacy|library|townhall|community_centre)$"];way(around:1200,${p.lat},${p.lng})[leisure=park][name];node(around:1200,${p.lat},${p.lng})[historic~"^(memorial|monument|statue)$"];node(around:1200,${p.lat},${p.lng})[tourism~"^(artwork|attraction|viewpoint)$"];nwr(around:1200,${p.lat},${p.lng})[amenity=place_of_worship][name];node(around:1200,${p.lat},${p.lng})[amenity=fountain];nwr(around:1200,${p.lat},${p.lng})[railway=station][name];node(around:1200,${p.lat},${p.lng})[shop~"^(bakery|books|music|games|comic|toys)$"][name];);out center 200;`;
   for (const u of ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
     try {
       const r = await fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }); if (!r.ok) continue;
       const j = await r.json();
-      centers = j.elements.map(e => ({ id: e.type[0] + e.id, lat: e.lat ?? e.center?.lat, lng: e.lon ?? e.center?.lon, kind: e.tags.amenity || e.tags.leisure, name: e.tags.name }))
+      const all = j.elements.map(e => ({ id: e.type[0] + e.id, lat: e.lat ?? e.center?.lat, lng: e.lon ?? e.center?.lon, t: e.tags || {} })).filter(e => e.lat);
+      const isC = e => /^(pharmacy|library|townhall|community_centre)$/.test(e.t.amenity || '') || e.t.leisure === 'park';
+      stops = []; for (const e of all.filter(e => !isC(e))) if (!stops.some(s => near(s, e) < 60)) stops.push({ id: e.id, lat: e.lat, lng: e.lng, name: e.t.name || SK(e.t) });
+      for (const h of [...HB.places(6), ...HB.routeCells()]) if (!stops.some(s => near(s, h) < 120)) stops.push({ id: 'h' + h.cell, lat: h.lat, lng: h.lng, name: 'Ton coin habituel', habit: true });
+      const p0 = window.MAP?.position?.() || p;
+      stops.forEach(s => s.sc = HB.habitScore(s) * 400 - near(p0, s)); stops.sort((a, b) => b.sc - a.sc); stops = stops.slice(0, 80);
+      centers = j.elements.filter(e => isC({ t: e.tags || {} })).map(e => ({ id: e.type[0] + e.id, lat: e.lat ?? e.center?.lat, lng: e.lon ?? e.center?.lon, kind: e.tags.amenity || e.tags.leisure, name: e.tags.name }))
         .filter(c => c.lat).slice(0, 40);
       paint(); return;
     } catch { }
   }
   centersAt = null;
 }
+const SK = t => t.historic ? 'Monument' : t.tourism === 'artwork' ? 'Œuvre d\'art' : t.amenity === 'fountain' ? 'Fontaine' : t.amenity === 'place_of_worship' ? 'Lieu de culte' : t.railway ? 'Gare' : t.shop ? 'Boutique' : 'Point d\'intérêt';
 function paint() {
   if (!window.MAP?.addLayer) return;
+  window.MAP.addLayer('stops', stops.map(s => ({ lat: s.lat, lng: s.lng, icon: '🔷', sub: 'PoteStop · récompenses + scan sans limite', title: s.name, cta: 'Faire tourner', radius: 40, onClick: () => spin(s) })));
   window.MAP.addLayer('centres', centers.map(c => ({ lat: c.lat, lng: c.lng, icon: '🏥', sub: 'Centre Pote · ' + (KIND[c.kind] || 'Lieu'), title: c.name || KIND[c.kind] || 'Centre Pote', cta: 'Soigner mes Mals', radius: 80, onClick: () => api.heal(c.id) })));
+}
+
+async function spin(s) {
+  try {
+    const r = await C.rpc('pd_stop_spin', { p_key: C.key(), p_stop: s.id }); W = r.wallet || W; await C.refresh?.(); pill();
+    const g = r.gain || {}; C.toast(`🔷 ${C.esc(s.name)} : +${g.orbs || 0} PoteOrbs${g.potions ? ` · +${g.potions} potion` : ''} · +${g.coins || 0} 🪙`);
+  } catch (e) { C.toast(C.esc(e.message)) }
 }

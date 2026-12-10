@@ -118,11 +118,12 @@ export function initMap(ctx) {
       if (dist(pos.lat, pos.lng, cLat, cLng) > SHOW_M + 120) continue;
       const here0 = hIdx.get(c) || [], lvl = hot.get(c) || 0;
       const kinds = [...new Set(here0.map(e => e.f.k))];
-      if (!kinds.length && !lvl) continue;
+      const hb = window.HABITS?.habitScore?.({ lat: cLat, lng: cLng }) || 0;
+      if (!kinds.length && !lvl && hb < 1) continue;
       const opts = kinds.map(k => [k, k === 'tree' || k === 'shop' ? .6 : 1]);
-      if (lvl) opts.push(['street', kinds.length ? .35 : 1]);            // hot but unmapped: street dwellers only
+      if (lvl) opts.push(['street', kinds.length ? .35 : 1]); else if (hb >= 1 && !kinds.length) opts.push(['street', 1]);            // hot but unmapped: street dwellers only
       const tot = opts.reduce((a, o) => a + o[1], 0);
-      const nSlots = lvl ? 2 + 2 * Math.min(4, lvl) : 1 + (kinds.length > 1) + (kinds.length > 3);
+      const nSlots = (lvl ? 2 + 2 * Math.min(4, lvl) : 1 + (kinds.length > 1) + (kinds.length > 3)) + (hb >= 1 ? 1 : 0);
       for (let k = 0; k < nSlots; k++) {
         const slot = (k + i + j) % SLOTS, w = Math.floor((t + slot * WIN / SLOTS) / WIN), id = `wild:${c}.${k}:${w}`, R = rnd(id);
         let x = R() * tot, kind = opts[0][0]; for (const o of opts) { if ((x -= o[1]) <= 0) { kind = o[0]; break } }

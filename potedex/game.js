@@ -152,6 +152,14 @@ function screenNoKey() {
   <button class="btn ghost" style="margin-top:10px" onclick="loginDob()">Se connecter</button></div>
   <p style="font-size:12px;color:var(--mut)">Ou ouvre ton lien perso.</p></div>`;
 }
+window.openHabits = () => {
+  const H = window.HABITS; if (!H) return toast('Pas encore prêt, réessaie');
+  const on = H.enabled(), s = H.summary();
+  sheet(`<div class="sh-h"><div><div class="k">Profil</div><h2>Mes lieux habituels</h2></div><button class="x" onclick="openMe()">‹</button></div>
+  <div class="pn"><p style="font-size:14px;line-height:1.5">Quand l'appli est ouverte, le jeu retient <b>sur ton téléphone seulement</b> les coins où tu passes souvent (carrés de ~150 m, aucun trajet précis, rien n'est envoyé). Il y place des PoteStops, des Mals et des étapes d'histoire sur ton chemin.</p>
+  <p style="margin-top:8px;font-weight:800">${on ? `✓ Activé · ${s.places} lieu(x) habituel(s), ${s.routes} coin(s) de trajet` : 'Désactivé'}</p></div>
+  <div style="padding:0 16px;display:grid;gap:10px"><button class="btn ${on ? 'ghost' : ''}" onclick="HABITS.setEnabled(${!on});openHabits()">${on ? 'Désactiver' : 'Activer'}</button>${on ? '<button class="btn red" onclick="HABITS.clear();toast(\'Effacé ✓\');openHabits()">Tout effacer</button>' : ''}</div>`);
+};
 window.loginDob = async () => {
   const n = $('#li-n').value.trim(), d = $('#li-d').value; if (!n || !d) return toast('Pseudo et date de naissance');
   try { const r = await rpc('pd_login', { p_name: n, p_dob: d }); KEY = r.key; saveKey(KEY); toast(`Re-bonjour ${esc(r.name)} !`); boot() } catch (e) { toast(esc(e.message)) }
@@ -374,7 +382,9 @@ window.facePub = async (on, fromProfile) => {
 };
 let scanning = false;
 window.scan = async () => {
-  if (scanning) return; scanning = true; window.dailyTrack?.('scan');
+  if (scanning) return;
+  if (window.SHOP && !window.SHOP.nearStop() && window.SHOP.freeScansLeft() <= 0) { banner('VA SUR UN POTESTOP', 'Hors des PoteStops : 3 Mals par heure max. Ouvre la Carte 🔷'); setTimeout(() => banner(null), 2800); return }
+  scanning = true; window.dailyTrack?.('scan');
   const fr = document.createElement('div'); fr.className = 'scanframe'; fr.innerHTML = '<i></i><i></i><i></i><i></i><div class="ln"></div>'; document.body.append(fr);
   banner('SCAN EN COURS…', 'Garde l\'objet dans le cadre');
   try {
@@ -431,6 +441,7 @@ window.scan = async () => {
 /* ---- Encounter + PoteOrb catch ---- */
 let enc = null;
 function encounter(sp, rarity, source, spawnId) {
+  if (source === 'scan' && window.SHOP && !window.SHOP.nearStop()) { rarity = Math.min(rarity, 2); window.SHOP.useFreeScan() }
   clearWorld(); const s = SPECIES[sp];
   const el = creatureEl(sp, `${TYPES[s.type].i} ${s.name} · ${RARITY[rarity]}`); const a = anchor(el, { d: 3, h: .9 });
   enc = { sp, rarity, source, spawnId, a, tries: 0, rare: !!window.__rareNext }; window.__rareNext = false; window.__encOn = 1; setTimeout(() => window.SHOP?.orbChip(), 600);
@@ -537,6 +548,7 @@ window.openMe = async () => {
   <div style="padding:12px 16px 0"><button class="btn" onclick="openCard()">✦ Ma fiche dresseur</button></div>
   <div class="pn"><div class="tgl"><span>Combat détecté : être repérable par la bande à ~50 m (position jamais affichée)</span><button class="sw ${ME.loc_share ? 'on' : ''}" onclick="toggleLoc(this)"></button></div><p style="font-size:12px;color:var(--mut)">Un bip quand un pote est dans le coin. Ta position n'est partagée qu'avec celui dont tu acceptes le défi, 15 min max.</p></div>
   <div class="pn"><div class="tgl"><span>Visible par les autres dresseurs (hors bande)</span>${ME.minor ? '<span style="font-size:12px;color:var(--mut)">18 ans +</span>' : `<button class="sw ${ME.public ? 'on' : ''}" onclick="togglePublic(this)"></button>`}</div><p style="font-size:12px;color:var(--mut)">${ME.minor ? 'Avant 18 ans, seule ta bande peut te voir et te défier.' : 'Désactivé par défaut. Si activé, les dresseurs qui l\'ont aussi activé peuvent te détecter à ~50 m (jamais ta position) et te défier.'}</p></div>
+  <div class="pn"><div class="tgl"><span>📍 Mes lieux habituels</span><button class="x" style="width:auto;padding:0 12px;border-radius:12px" onclick="openHabits()">Régler</button></div></div>
   <div class="pn"><div class="tgl"><span>🔑 Connexion pseudo + date</span><button class="x" style="width:auto;padding:0 12px;border-radius:12px" onclick="openLogin()">Régler</button></div></div>
   <div class="pn"><div class="tgl"><span>👁 Scan dresseur : être reconnu par la bande</span><button class="x" style="width:auto;padding:0 12px;border-radius:12px" onclick="openFace()">Régler</button></div></div>
   ${ME.adult ? `<div class="pn"><div class="lb">Reconnaissable par tous les dresseurs</div><p style="font-size:12px;color:var(--mut);margin:4px 0 8px">Si Oui, ta photo et ta fiche sont visibles par tous. Jamais ta position.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" onclick="facePub(true,1)">Oui</button><button class="btn ghost" onclick="facePub(false,1)">Non</button></div></div>` : ''}

@@ -101,7 +101,9 @@ function pickPlaces(all, start, seed) {
 function placeOf(n) {
   const c = CHAPTERS[n]; if (!c || !S) return null;
   if (c.paris) return { ...c.paris, kind: 'landmark' };
-  if (c.slot != null) return S.pois.find(p => p.slot === c.slot) || null;   // null = où tu veux
+  if (c.slot != null) { const q = S.pois.find(p => p.slot === c.slot); if (q) return q }
+  if (c.paris) return null;
+  return window.SHOP?.storyStop?.() || null;   // pas de lieu fixe : le PoteStop le plus proche de tes coins habituels
   return null;
 }
 const fill = (t, n) => String(t).replaceAll('{me}', C.me()?.name || 'toi').replaceAll('{mal}', starterName()).replaceAll('{place}', placeOf(n)?.name || 'ton quartier');
@@ -125,7 +127,7 @@ function chip() {
   if (!S) { el.className = 'stchip'; el.innerHTML = `<span class="ic">📖</span><span><b>Mode Histoire</b><small>Commence ton aventure</small></span>`; dropBeacon(); return }
   if (S.chapter >= LAST) { el.className = 'stchip'; el.innerHTML = `<span class="ic">👑</span><span><b>Champion·ne</b><small>Aventure terminée</small></span>`; dropBeacon(); return }
   const n = S.chapter, p = placeOf(n), pr = prog();
-  let sub = p ? (pos ? fmtD(dist(pos, p)) + ' · ' + p.name : p.name) : 'Où tu veux';
+  let sub = p ? (pos ? fmtD(dist(pos, p)) + ' · ' + p.name : p.name) : 'Ouvre la Carte : va au PoteStop 🔷 le plus proche';
   if (pr.n === n && pr.phase === 'scan') sub = 'Scanne un objet et attrape un Mal';
   const here = arrived(n), rot = p && pos ? bearing(pos, p) - (heading ?? 0) : null;
   el.className = 'stchip' + (here && p ? ' here' : '');
@@ -156,7 +158,7 @@ async function play() {
   if (busy || S.chapter >= LAST) return openStory();
   const n = S.chapter, c = CHAPTERS[n], p = placeOf(n), pr = prog(), d = p && pos ? dist(pos, p) : null;
   if (c.league && S.badges.length < 6) return say([['lumo', `La Ligue, c'est pour plus tard : il te faut les 6 badges. Tu en as ${S.badges.length}.`]]);
-  if (pr.n === n && pr.phase === 'scan') return say([['lumo', 'Scanne un objet autour de toi et attrape le Mal qui s\'y cache. Je te suis !']]);
+  if (pr.n === n && pr.phase === 'scan') return say([['lumo', 'Va au PoteStop 🔷 que je t\'indique, scanne un objet là-bas et attrape le Mal qui s\'y cache.']]);
   if (pr.n === n && pr.phase === 'fight') return startFight(pr.k || 0);
   if (pr.n === n && pr.phase === 'catch') return startCatch();
   if (pr.n === n && pr.phase === 'ready') return storyGo();
@@ -180,7 +182,7 @@ async function openStory() {
   C.sheet(`<div class="sh-h"><div><div class="k">Mode Histoire · Acte ${c.act === 1 ? 'I · Ton quartier' : 'II · Paris'}</div><h2>Ch. ${n + 1} · ${C.esc(chTitle(n))}</h2></div><button class="x" onclick="closeSheet()">✕</button></div>
   <div class="pn st-cur"><img class="st-face" src="${c.arena || c.league ? champImg(S.seed, n, c) : CAST[c.intro?.[0]?.[0] || 'nera'].img}">
     <div><div class="lb">Objectif</div><b>${C.esc(fill(c.goal, n))}</b>
-    <div class="st-pl">${p ? `📍 ${C.esc(p.name)}${d != null ? ` · ${fmtD(d)}` : ''}` : '📍 Où tu veux'}</div>
+    <div class="st-pl">${p ? `📍 ${C.esc(p.name)}${d != null ? ` · ${fmtD(d)}` : ''}` : '📍 Le PoteStop 🔷 le plus proche (Carte)'}</div>
     ${c.fight ? `<div class="st-pl">⚔️ ${c.fight.length} combat${c.fight.length > 1 ? 's' : ''} · Niv. ${c.fight[0].lvl}${c.fight.length > 1 ? '–' + c.fight[c.fight.length - 1].lvl : ''}</div>` : ''}
     ${c.badge ? `<div class="st-pl">${BADGES[c.badge].icon} ${BADGES[c.badge].name}</div>` : ''}</div></div>
   <div style="padding:0 16px">${lockLeague ? `<button class="btn ghost" disabled>Il te faut les 6 badges (${S.badges.length}/6)</button>` : act}
@@ -190,7 +192,7 @@ async function openStory() {
 function journal() {
   const done = n => n < S.chapter;
   const row = n => { const c = CHAPTERS[n], st = done(n) ? 'done' : n === S.chapter ? 'cur' : 'lock';
-    return `<div class="st-row ${st}"><span class="st-n">${st === 'done' ? '✓' : n + 1}</span><span style="flex:1"><b>${st === 'lock' ? '???' : C.esc(chTitle(n))}</b><small>${st === 'lock' ? (c.act === 2 ? 'Paris' : 'Ton quartier') : C.esc(placeOf(n)?.name || 'Où tu veux')}</small></span>${c.badge ? `<span class="st-bdg ${S.badges.includes(c.badge) ? 'on' : ''}">${BADGES[c.badge].icon}</span>` : ''}</div>` };
+    return `<div class="st-row ${st}"><span class="st-n">${st === 'done' ? '✓' : n + 1}</span><span style="flex:1"><b>${st === 'lock' ? '???' : C.esc(chTitle(n))}</b><small>${st === 'lock' ? (c.act === 2 ? 'Paris' : 'Ton quartier') : C.esc(placeOf(n)?.name || 'PoteStop le plus proche')}</small></span>${c.badge ? `<span class="st-bdg ${S.badges.includes(c.badge) ? 'on' : ''}">${BADGES[c.badge].icon}</span>` : ''}</div>` };
   return `<div class="pn"><div class="lb">Badges · ${S.badges.length}/7</div><div class="st-badges">${Object.entries(BADGES).map(([k, b]) => `<span class="st-badge ${S.badges.includes(k) ? 'on' : ''}" title="${b.name}">${b.icon}</span>`).join('')}</div></div>
   <div class="pn"><div class="lb">Acte I · Ton quartier</div>${CHAPTERS.map((c, n) => c.act === 1 ? row(n) : '').join('')}</div>
   <div class="pn"><div class="lb">Acte II · Paris</div>${CHAPTERS.map((c, n) => c.act === 2 ? row(n) : '').join('')}</div>`;
