@@ -292,7 +292,7 @@ export function initMap(ctx) {
   });
 
   // ---------- full-screen map ----------
-  async function openMap() {
+  async function openMap() { setTimeout(() => dispatchEvent(new Event('pd:map-open')), 300);
     startGeo();
     const root = document.createElement('div'); root.id = 'pdmap';
     root.innerHTML = `<div id="pdm-m"></div><div class="pdm-top"><div><div class="pdm-k">PoteDex</div><h2>Carte</h2></div><button class="x" id="pdm-close">✕</button></div>

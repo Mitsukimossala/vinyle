@@ -793,5 +793,5 @@ async function boot() {
 }
 addEventListener('hashchange', boot);
 boot();
-if ('serviceWorker' in navigator && !TEST) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && !TEST) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
 if (TEST) window.__awaken = awaken;

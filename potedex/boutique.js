@@ -15,7 +15,7 @@ export function initShop(ctx) {
   C = ctx; window.SHOP = api; window.openShop = openShop; window.pickOrb = pickOrb;
   load(); setInterval(() => { if (!document.hidden) load() }, 60000);
   window.HABITS = HB; setInterval(() => { const p = window.MAP?.position?.(); if (p) HB.record(p) }, 20000);
-  setInterval(loadCenters, 20000); setTimeout(loadCenters, 4000);
+  setInterval(loadCenters, 15000); setTimeout(loadCenters, 2500); addEventListener('pd:map-open', loadCenters);
   return api;
 }
 async function load() { try { W = await C.rpc('pd_wallet', { p_key: C.key() }); pill() } catch { } }
@@ -81,27 +81,43 @@ api.heal = async center => {
 
 // ---------- Centres Pote on the map (OSM: pharmacies, bibliothèques, parcs, mairies) ----------
 const KIND = { pharmacy: 'Pharmacie', library: 'Bibliothèque', park: 'Parc', townhall: 'Mairie', community_centre: 'Maison de quartier' };
+let loading = false;
+const CK = 'pd.osmstops';
+function build(els, p) {
+  const all = els.map(e => ({ id: e.type[0] + e.id, lat: e.lat ?? e.center?.lat, lng: e.lon ?? e.center?.lon, t: e.tags || {} })).filter(e => e.lat);
+  const isC = e => /^(pharmacy|library|townhall|community_centre)$/.test(e.t.amenity || '') || e.t.leisure === 'park';
+  stops = []; for (const e of all.filter(e => !isC(e))) if (!stops.some(s => near(s, e) < 60)) stops.push({ id: e.id, lat: e.lat, lng: e.lng, name: e.t.name || SK(e.t) });
+  for (const h of [...HB.places(6), ...HB.routeCells()]) if (!stops.some(s => near(s, h) < 120)) stops.push({ id: 'h' + h.cell, lat: h.lat, lng: h.lng, name: 'Ton coin habituel', habit: true });
+  // always some stops: a ring of fixed spots on a ~250 m grid around you
+  if (stops.length < 6) { const g = .0022; const i0 = Math.round(p.lat / g), j0 = Math.round(p.lng / g); for (let di = -2; di <= 2; di++) for (let dj = -2; dj <= 2; dj++) { const q = { lat: (i0 + di) * g, lng: (j0 + dj) * g }; if (!stops.some(s => near(s, q) < 120)) stops.push({ id: `g${i0 + di}:${j0 + dj}`, ...q, name: 'PoteStop du quartier' }) } }
+  stops.forEach(s => s.sc = HB.habitScore(s) * 400 - near(p, s)); stops.sort((a, b) => b.sc - a.sc); stops = stops.slice(0, 80);
+  centers = all.filter(isC).map(e => ({ id: e.id, lat: e.lat, lng: e.lng, kind: e.t.amenity || e.t.leisure, name: e.t.name })).slice(0, 40);
+  paint();
+}
 async function loadCenters() {
-  const p = window.MAP?.position?.(); if (!p) return;
-  if (centersAt && Math.hypot(p.lat - centersAt.lat, (p.lng - centersAt.lng) * .66) < .004) return; // ~400 m
-  centersAt = { lat: p.lat, lng: p.lng };
-  const q = `[out:json][timeout:20];(node(around:1200,${p.lat},${p.lng})[amenity~"^(pharmacy|library|townhall|community_centre)$"];way(around:1200,${p.lat},${p.lng})[leisure=park][name];node(around:1200,${p.lat},${p.lng})[historic~"^(memorial|monument|statue)$"];node(around:1200,${p.lat},${p.lng})[tourism~"^(artwork|attraction|viewpoint)$"];nwr(around:1200,${p.lat},${p.lng})[amenity=place_of_worship][name];node(around:1200,${p.lat},${p.lng})[amenity=fountain];nwr(around:1200,${p.lat},${p.lng})[railway=station][name];node(around:1200,${p.lat},${p.lng})[shop~"^(bakery|books|music|games|comic|toys)$"][name];);out center 200;`;
-  for (const u of ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
-    try {
-      const r = await fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }); if (!r.ok) continue;
-      const j = await r.json();
-      const all = j.elements.map(e => ({ id: e.type[0] + e.id, lat: e.lat ?? e.center?.lat, lng: e.lon ?? e.center?.lon, t: e.tags || {} })).filter(e => e.lat);
-      const isC = e => /^(pharmacy|library|townhall|community_centre)$/.test(e.t.amenity || '') || e.t.leisure === 'park';
-      stops = []; for (const e of all.filter(e => !isC(e))) if (!stops.some(s => near(s, e) < 60)) stops.push({ id: e.id, lat: e.lat, lng: e.lng, name: e.t.name || SK(e.t) });
-      for (const h of [...HB.places(6), ...HB.routeCells()]) if (!stops.some(s => near(s, h) < 120)) stops.push({ id: 'h' + h.cell, lat: h.lat, lng: h.lng, name: 'Ton coin habituel', habit: true });
-      const p0 = window.MAP?.position?.() || p;
-      stops.forEach(s => s.sc = HB.habitScore(s) * 400 - near(p0, s)); stops.sort((a, b) => b.sc - a.sc); stops = stops.slice(0, 80);
-      centers = j.elements.filter(e => isC({ t: e.tags || {} })).map(e => ({ id: e.type[0] + e.id, lat: e.lat ?? e.center?.lat, lng: e.lon ?? e.center?.lon, kind: e.tags.amenity || e.tags.leisure, name: e.tags.name }))
-        .filter(c => c.lat).slice(0, 40);
-      paint(); return;
-    } catch { }
-  }
-  centersAt = null;
+  const p = window.MAP?.position?.(); if (!p || loading) return;
+  if (centersAt && Math.hypot(p.lat - centersAt.lat, (p.lng - centersAt.lng) * .66) < .004 && stops.length) return paint(); // ~400 m
+  const key = `${Math.round(p.lat * 250)}:${Math.round(p.lng * 250)}`;
+  try { const c = JSON.parse(localStorage.getItem(CK) || 'null'); if (c && c.k === key && Date.now() - c.t < 3 * 864e5) { centersAt = { lat: p.lat, lng: p.lng }; return build(c.e, p) } } catch { }
+  if (!stops.length) build([], p); // instant fallback while OSM loads
+  loading = true;
+  const R = 1000, q = `[out:json][timeout:15];(node(around:${R},${p.lat},${p.lng})[amenity~"^(pharmacy|library|townhall|community_centre|fountain)$"];way(around:${R},${p.lat},${p.lng})[leisure=park][name];node(around:${R},${p.lat},${p.lng})[historic~"^(memorial|monument|statue)$"];node(around:${R},${p.lat},${p.lng})[tourism~"^(artwork|attraction|viewpoint)$"];nwr(around:${R},${p.lat},${p.lng})[amenity=place_of_worship][name];nwr(around:${R},${p.lat},${p.lng})[railway=station][name];node(around:${R},${p.lat},${p.lng})[shop~"^(bakery|books|music|games|comic|toys)$"][name];);out center 200;`;
+  try {
+    for (const u of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter']) {
+      for (const m of ['POST', 'GET']) {
+        try {
+          const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 14000);
+          const r = m === 'POST' ? await fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ac.signal })
+            : await fetch(u + '?data=' + encodeURIComponent(q), { signal: ac.signal });
+          clearTimeout(tm); if (!r.ok) continue;
+          const j = await r.json(); if (!j.elements) continue;
+          const e = j.elements.map(x => ({ type: x.type, id: x.id, lat: x.lat, lon: x.lon, center: x.center, tags: x.tags }));
+          try { localStorage.setItem(CK, JSON.stringify({ k: key, t: Date.now(), e })) } catch { }
+          centersAt = { lat: p.lat, lng: p.lng }; build(e, p); return;
+        } catch { }
+      }
+    }
+  } finally { loading = false }
 }
 const SK = t => t.historic ? 'Monument' : t.tourism === 'artwork' ? 'Œuvre d\'art' : t.amenity === 'fountain' ? 'Fontaine' : t.amenity === 'place_of_worship' ? 'Lieu de culte' : t.railway ? 'Gare' : t.shop ? 'Boutique' : 'Point d\'intérêt';
 function paint() {
