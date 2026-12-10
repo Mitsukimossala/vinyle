@@ -9,7 +9,6 @@ import { loadMobileNet, classifyExtra, fromExtra, EXTRA_OBJECTS } from './extra.
 import { POOL } from './data.js';
 import { initRares, maybeRare } from './rares.js';
 import { DEMO, demoRpc, demoBadge } from './demo.js';
-import { initShop } from './boutique.js';
 import { initDaily, renderPill as dailyPill } from './daily.js';
 import { armThrow, autoThrow, disarm as disarmThrow, takeOrb, hideTarget, SFX, popText } from './throw.js';
 import { SPECIES, STARTERS, TYPES, mult, fromObject, rollRarity, rollStats, statsOf, img, RARITY, FR, PERMA, spotSpecies, EVO } from './data.js';
@@ -118,7 +117,6 @@ function renderHud() {
   const L = lvlOf(ME.xp), pct = (ME.xp - (L - 1) ** 2 * 100) / ((L ** 2 - (L - 1) ** 2) * 100) * 100;
   $('#hud').innerHTML = `<span class="pill">${esc(ME.name)} · Niv. ${L} <span class="xpb"><i style="width:${pct}%"></i></span></span>
   <span class="row" style="gap:6px"><span class="pill"><img src="img/poteorb.webp">${ME.orbs}</span><span class="pill">🧪 ${ME.potions}</span></span>`;
-  window.SHOP?.pill();
 }
 function setUI(html) { $('#ui').innerHTML = html }
 function banner(t, sub) { document.querySelectorAll('.banner').forEach(b => b.remove()); if (!t) return; const b = document.createElement('div'); b.className = 'banner'; b.innerHTML = `<b>${t}</b>${sub ? `<small>${sub}</small>` : ''}`; document.body.append(b) }
@@ -195,7 +193,6 @@ function pickStarter(sp) {
 
 /* ---- Main AR ---- */
 function screenMain() {
-  window.__encOn = 0; document.getElementById('orbpick')?.remove();
   clearWorld(); banner(null); sheet(null); startCam();
   startGeo(); setTimeout(pollSpots, 300); window.RAIDS?.onMain(); window.MAP?.onMain(); window.STORY?.onMain(); autoFaces(); setTimeout(askFacePublic, 1500);
   setUI(`<div class="spotbar" id="spotbar"></div><div class="bx" style="text-align:center;font-size:12.5px;margin-bottom:14px">Vise un objet (canette, plante, vélo, chat…) et lance un scan pour révéler le Mal caché.</div>
@@ -403,7 +400,7 @@ window.scan = async () => {
     fr.remove();
     if (xsp) { flash('#f6e27a'); burst(W() / 2, H() * .42, 'gold', 40); banner(`OBJET DÉTECTÉ : ${esc(String(xlab).toUpperCase())}`, `Un Mal ${TYPES[SPECIES[xsp].type].i} ${SPECIES[xsp].type} se cachait dedans !`); await sleep(900); { const R = maybeRare(xsp, rollRarity(xsp)); if (R.zone) { window.__rareNext = true; banner(`${R.zone.i} ZONE RARE : ${esc(R.zone.name.toUpperCase())}`, `Un Mal rare a pris sa place : ${SPECIES[R.sp].name} !`); flash('#f6e27a'); await sleep(1200) } return encounter(R.sp, R.rarity, 'scan', null) } }
     if (!found) { const dark = lum(SRC()) < 55; banner('RIEN ICI…', dark ? 'Pas assez de lumière : allume ou rapproche-toi d\'une lampe.' : (lastAll.some(p => p.class === 'person') ? 'Je ne transforme pas les humains 😄 Vise un objet : canette, plante, vélo, chaise…' : 'Rapproche-toi de l\'objet et garde-le bien au centre.')); setTimeout(() => banner(null), 3200); return }
-    let sp = fromObject(found.class), rar = rollRarity(sp); const RZ = maybeRare(sp, rar); sp = RZ.sp; rar = RZ.rarity; if (window.SHOP?.lureActive() && rar < 5 && Math.random() < .5) rar++;
+    let sp = fromObject(found.class), rar = rollRarity(sp); const RZ = maybeRare(sp, rar); sp = RZ.sp; rar = RZ.rarity;
     flash('#f6e27a'); burst(W() / 2, H() * .42, 'gold', 40);
     banner(`OBJET DÉTECTÉ : ${esc((FR[found.class] || found.class).toUpperCase())}`, `Un Mal ${TYPES[SPECIES[sp].type].i} ${SPECIES[sp].type} se cachait dedans !`);
     await sleep(900); if (RZ.zone) { window.__rareNext = true; banner(`${RZ.zone.i} ZONE RARE : ${esc(RZ.zone.name.toUpperCase())}`, `Un Mal rare a pris sa place : ${SPECIES[sp].name} !`); flash('#f6e27a'); await sleep(1200) } encounter(sp, rar, 'scan', null);
@@ -416,7 +413,7 @@ let enc = null;
 function encounter(sp, rarity, source, spawnId) {
   clearWorld(); const s = SPECIES[sp];
   const el = creatureEl(sp, `${TYPES[s.type].i} ${s.name} · ${RARITY[rarity]}`); const a = anchor(el, { d: 3, h: .9 });
-  enc = { sp, rarity, source, spawnId, a, tries: 0, rare: !!window.__rareNext }; window.__rareNext = false; window.__encOn = 1; setTimeout(() => window.SHOP?.orbChip(), 600);
+  enc = { sp, rarity, source, spawnId, a, tries: 0, rare: !!window.__rareNext }; window.__rareNext = false;
   banner(rarity >= 4 ? `✦ ${RARITY[rarity].toUpperCase()} ✦` : 'UN MAL APPARAÎT !', `${s.name} sauvage`);
   setUI(`<div class="dock"><button class="dk" onclick="screenMain()"><i>🏃</i>Fuir</button>
   <span style="width:84px"></span><button class="dk" id="throw" style="position:absolute;right:14px;bottom:calc(220px + env(safe-area-inset-bottom))"><i>🎯</i>Auto</button><button class="dk" onclick="openCollection()"><i>🃏</i>Collection</button></div>`);
@@ -440,8 +437,7 @@ async function throwOrb(res) {
   const top0 = parseFloat(o.style.top);
   await o.animate([{ top: top0 + 'px' }, { top: top0 + 90 + 'px' }], { duration: 320, easing: 'cubic-bezier(.5,0,.8,1.4)', fill: 'forwards' }).finished;
   o.style.top = top0 + 90 + 'px';
-  const ob = await (window.SHOP?.orbBonus?.() || 0);
-  const chance = Math.min(.97, [0, .85, .72, .55, .4, .25][enc.rarity] + enc.tries * .08 + (res?.bonus || 0) + (ob || 0));
+  const chance = Math.min(.97, [0, .85, .72, .55, .4, .25][enc.rarity] + enc.tries * .08 + (res?.bonus || 0));
   const ok = Math.random() < chance, wobbles = ok ? 3 : 1 + Math.floor(Math.random() * 3);
   for (let i = 0; i < wobbles; i++) {
     await sleep(380); SFX.wobble(); navigator.vibrate?.(25);
@@ -597,18 +593,18 @@ window.openFace = async () => {
   <div class="pn"><p style="font-size:14px;line-height:1.5">Si tu l'actives, les potes de ta bande pourront te scanner avec leur caméra et voir ta carte de dresseur s'afficher en AR au-dessus de toi.</p>
   <p style="font-size:12px;color:var(--mut);line-height:1.5;margin-top:8px">• Aucune photo gardée : juste une empreinte de 128 nombres calculée sur le tel.<br>• Seuls tes potes (bande) peuvent s'en servir, pour te reconnaître.<br>• Tu peux la supprimer quand tu veux, ici.<br>• Ça se fait sur TON compte : chacun enregistre son propre visage. Un pote peut tenir le tel (caméra arrière) mais c'est toi qui valides.</p></div>
   ${has ? `<div class="pn"><b style="color:var(--g2)">✓ Ton visage est enregistré</b></div>` : ''}
-  <div style="padding:0 16px;display:grid;gap:10px"><button class="btn" onclick="enrollFace('user')">${has ? 'Refaire' : 'J\'accepte'} : selfie (caméra avant)</button><button class="btn ghost" onclick="enrollFace('environment')">Un pote me filme (caméra arrière)</button>${has ? '<button class="btn red" onclick="delFace()">Supprimer mon visage</button>' : ''}</div>`);
+  <div style="padding:0 16px;display:grid;gap:10px"><button class="btn" onclick="enrollFace('user')">${has ? 'Refaire' : 'J\'accepte'} : selfie (caméra avant)</button><button class="btn ghost" onclick="enrollFace('environment')">Un pote me filme (caméra arrière)</button>${has ? '<button class="btn ghost" onclick="enrollFace(\'user\', true)">➕ Ajouter des photos (plus fiable)</button><button class="btn red" onclick="delFace()">Supprimer mon visage</button>' : ''}</div>`);
 };
 window.delFace = async () => { await rpc('pd_face_delete', { p_key: KEY }); toast('Visage supprimé ✓'); openFace() };
-const STEPS = ['Regarde l\'écran'];
-window.enrollFace = async (facing = 'user') => {
+const STEPS = ['Regarde l\'écran', 'Tourne un peu la tête à gauche', 'Tourne un peu à droite', 'Lève un peu le menton', 'Change de lumière ou d\'angle'];
+window.enrollFace = async (facing = 'user', add = false) => {
   await stopMainCam();
   sheet(`<div class="sh-h"><div><div class="k">Scan dresseur</div><h2>Enregistrement</h2></div><button class="x" onclick="stopSelfie();openFace()">✕</button></div>
   <div style="position:relative;margin:0 16px;border-radius:20px;overflow:hidden;border:1px solid var(--gold);aspect-ratio:3/4;background:#000"><video id="selfie" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;${facing === 'user' ? 'transform:scaleX(-1)' : ''}"></video>
   <div id="fov" style="position:absolute;left:18%;right:18%;top:14%;bottom:24%;border:2px dashed #f6e27a88;border-radius:50%"></div>
   <div id="fst" style="position:absolute;left:0;right:0;bottom:12px;text-align:center;font-weight:800;text-shadow:0 1px 6px #000;padding:0 12px">Chargement du scan…</div></div>
   <div style="display:flex;gap:6px;justify-content:center;margin:12px 0" id="fdots">${STEPS.map(() => '<i style="width:12px;height:12px;border-radius:50%;background:#333;display:block"></i>').join('')}</div>
-  <div style="padding:0 16px"><button class="btn ghost" onclick="stopSelfie();enrollFace('${facing === 'user' ? 'environment' : 'user'}')">↺ Changer de caméra</button></div>`);
+  <div style="padding:0 16px"><button class="btn ghost" onclick="stopSelfie();enrollFace('${facing === 'user' ? 'environment' : 'user'}', ${add})">↺ Changer de caméra</button></div>`);
   const st = m => { const e = $('#fst'); if (e) e.textContent = m };
   const fail = m => { stopSelfie(); sheet(`<div class="sh-h"><div><div class="k">Scan dresseur</div><h2>Oups</h2></div><button class="x" onclick="openFace()">‹</button></div><div class="pn"><p>${esc(m)}</p></div><div style="padding:0 16px;display:grid;gap:10px"><button class="btn" onclick="enrollFace('${facing}')">Réessayer</button><button class="btn ghost" onclick="openFace()">Retour</button></div>`) };
   try {
@@ -625,13 +621,17 @@ window.enrollFace = async (facing = 'user') => {
       const r = await withTimeout(FA.detectSingleFace(v, FOPT()).withFaceLandmarks(true).withFaceDescriptor(), 8000, 'Le téléphone rame, réessaie.').catch(e => { if (tries > 3) throw e; return null });
       if (!r) { st(`${STEPS[step]} · cherche un visage…`); await sleep(200); continue }
       const bw = r.detection.box.width / v.videoWidth;
-      got.push(Array.from(r.descriptor)); const d = $('#fdots')?.children[step]; if (d) d.style.background = 'var(--g2)'; navigator.vibrate?.(25);
-      step++; st('✓ Visage trouvé'); await sleep(650);
+      const dsc = Array.from(r.descriptor);
+      if (got.length && Math.min(...got.map(g => dist(g, dsc))) < .06 && tries < 60) { st(`${STEPS[step]} · bouge un peu plus`); await sleep(250); continue }
+      got.push(dsc); const d = $('#fdots')?.children[step]; if (d) d.style.background = 'var(--g2)'; navigator.vibrate?.(25);
+      step++; st(`✓ Photo ${step}/${STEPS.length}`); await sleep(900);
     }
     stopSelfie(); st('Enregistrement…');
-    const avg = Array.from({ length: 128 }, (_, i) => got.reduce((a, d) => a + d[i], 0) / got.length);
-    await withTimeout(rpc('pd_face_enroll2', { p_key: KEY, p_descr: avg, p_descrs: got }), 10000, 'Connexion impossible, réessaie.');
-    faceCache = null; toast('Visage enregistré ✓'); openFace();
+    let all = got;
+    if (add) { try { const mine = (await rpc('pd_faces', { p_key: KEY })).find(f => f.me); const old = (mine?.descrs?.length ? mine.descrs : mine?.descr ? [mine.descr] : []).map(d => Array.from(d)); all = old.length ? [old[0], ...[...old.slice(1), ...got].slice(-7)] : got } catch { } }
+    const avg = Array.from({ length: 128 }, (_, i) => all.reduce((a, d) => a + d[i], 0) / all.length);
+    await withTimeout(rpc('pd_face_enroll2', { p_key: KEY, p_descr: avg, p_descrs: all }), 10000, 'Connexion impossible, réessaie.');
+    faceCache = null; toast(add ? `Photos ajoutées ✓ (${all.length} au total)` : 'Visage enregistré ✓ (5 photos)'); openFace();
   } catch (e) { console.warn('enroll', e); fail(e.message || 'Erreur inconnue') }
 };
 window.stopSelfie = () => { window._selfie?.getTracks().forEach(t => t.stop()); window._selfie = null; const v = $('#selfie'); if (v) v.srcObject = null };
@@ -741,7 +741,6 @@ async function boot() {
   }
   screenMain();
   if (!window.__flip) { window.__flip = 1; const b = document.createElement('button'); b.id = 'camflip'; b.textContent = '🔄'; b.title = 'Changer de caméra'; b.style.cssText = 'position:fixed;right:44px;top:calc(env(safe-area-inset-top) + 172px);z-index:6;width:40px;height:40px;border-radius:50%;background:rgba(10,10,12,.72);border:1px solid #d4af3766;font-size:18px;backdrop-filter:blur(8px)'; b.onclick = () => window.flipCam(); document.body.append(b) }
-  if (!window.__shop) try { window.__shop = 1; initShop({ rpc, key: () => KEY, me: () => ME, esc, sheet, toast, refresh: async () => { await refresh(); renderHud() } }) } catch (e) { console.warn('shop', e) }
   if (!window.__daily) try { window.__daily = 1; initDaily({ rpc, key: () => KEY, me: () => ME, esc, img, sheet, toast }); dailyPill() } catch (e) { console.warn('daily', e) }
   if (!window.__rares) try { window.__rares = 1; initRares() } catch (e) { console.warn('rares', e) }
   if (!window.MAP) try { window.MAP = initMap({ rpc, key: () => KEY, me: () => ME, toast, esc, encounter, SPECIES, TYPES, RARITY, img, EVO }); window.MAP.onMain?.() } catch (e) { console.warn('map', e) }
