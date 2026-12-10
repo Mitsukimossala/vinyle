@@ -28,7 +28,7 @@ let ctx = null;
 export function track(ev, n = 1) {
   const s = load(); let changed = false;
   for (const id of s.ids) { const c = POOL.find(x => x.id === id); if (c.ev === ev && (s.p[id] || 0) < c.n) { s.p[id] = Math.min(c.n, (s.p[id] || 0) + n); changed = true; if (s.p[id] >= c.n) ctx?.toast(`🎯 Défi réussi : ${c.t} !`) } }
-  if (changed && !s.done && s.ids.every(id => (s.p[id] || 0) >= POOL.find(x => x.id === id).n)) { s.done = true; s.streak = (s.streak || 0) + 1; setTimeout(() => ctx?.toast(`🔥 Les 3 défis du jour sont faits ! Série : ${s.streak} jour${s.streak > 1 ? 's' : ''}`, 3500), 1600) }
+  if (changed && !s.done && s.ids.every(id => (s.p[id] || 0) >= POOL.find(x => x.id === id).n)) { s.done = true; s.streak = (s.streak || 0) + 1; window.SHOP?.claimDaily(); setTimeout(() => ctx?.toast(`🔥 Les 3 défis du jour sont faits ! Série : ${s.streak} jour${s.streak > 1 ? 's' : ''}`, 3500), 1600) }
   save(s); renderPill();
 }
 export function progressText() { const s = load(); return `${s.ids.filter(id => (s.p[id] || 0) >= POOL.find(x => x.id === id).n).length}/3` }

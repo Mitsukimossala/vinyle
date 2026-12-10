@@ -5,6 +5,8 @@ import { BADGES } from './story_data.js';
 export const DEMO = /(^|[?&#])demo\b/.test(location.search + location.hash);
 const uid = () => 'demo-' + Math.random().toString(36).slice(2, 10);
 let me = null, story = null;
+const W = { coins: 9999, super_orbs: 20, hyper_orbs: 20, revives: 5, lures: 5, lure_until: null, free_heal_at: null, centers: {} };
+const wal = () => ({ ...W, orbs: me.orbs, potions: me.potions });
 function build() {
   const catches = Object.keys(SPECIES).map((sp, i) => ({ id: uid(), xp: 0, level: 50, stats: rollStats(), rarity: ['aurifex', 'obsidra'].includes(sp) ? 5 : 1 + (i % 4), source: 'demo', created: new Date().toISOString(), species: sp, starter: i === 0, nickname: SPECIES[sp].name, spawn_id: null }));
   me = { id: 'demo', xp: 250000, card: {}, code: 'DEMO00', name: 'Démo', orbs: 999, wins: 99, adult: true, ghost: false, minor: false, public: false, source: 'demo', status: 'active', catches, potions: 99, is_admin: false, loc_share: false };
@@ -29,6 +31,10 @@ export async function demoRpc(fn, a = {}) {
     case 'pd_story_reset': story = null; return null;
     case 'pd_faces': case 'pd_avatars': case 'pd_spots': case 'pd_raids_near': case 'pd_heat_near': case 'pd_map_friends': case 'pd_pvp_inbox': case 'pd_admin_list': return [];
     case 'pd_has_face': return false;
+    case 'pd_wallet': case 'pd_daily_claim': return wal();
+    case 'pd_shop_buy': { const P = { orb: 20, potion: 30, super_orb: 60, hyper_orb: 120, revive: 80, lure: 100 }[a.p_item]; if (W.coins < P) throw new Error('Pas assez de PoteCoins'); W.coins -= P; if (a.p_item === 'orb') me.orbs++; else if (a.p_item === 'potion') me.potions++; else W[a.p_item === 'revive' ? 'revives' : a.p_item === 'lure' ? 'lures' : a.p_item + 's']++; return wal() }
+    case 'pd_item_use': { const k = a.p_item === 'revive' ? 'revives' : a.p_item === 'lure' ? 'lures' : a.p_item + 's'; if (!(W[k] > 0)) throw new Error('Plus d\'objets'); W[k]--; if (a.p_item === 'lure') W.lure_until = new Date(Date.now() + 18e5).toISOString(); return wal() }
+    case 'pd_center_heal': if (a.p_center) { me.potions = Math.max(me.potions, 5); W.revives = Math.max(W.revives, 1) } else me.potions++; return wal();
     default: return {};
   }
 }

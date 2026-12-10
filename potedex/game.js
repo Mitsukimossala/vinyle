@@ -9,6 +9,7 @@ import { loadMobileNet, classifyExtra, fromExtra, EXTRA_OBJECTS } from './extra.
 import { POOL } from './data.js';
 import { initRares, maybeRare } from './rares.js';
 import { DEMO, demoRpc, demoBadge } from './demo.js';
+import { initShop } from './boutique.js';
 import { initDaily, renderPill as dailyPill } from './daily.js';
 import { armThrow, autoThrow, disarm as disarmThrow, takeOrb, hideTarget, SFX, popText } from './throw.js';
 import { SPECIES, STARTERS, TYPES, mult, fromObject, rollRarity, rollStats, statsOf, img, RARITY, FR, PERMA, spotSpecies, EVO } from './data.js';
@@ -117,6 +118,7 @@ function renderHud() {
   const L = lvlOf(ME.xp), pct = (ME.xp - (L - 1) ** 2 * 100) / ((L ** 2 - (L - 1) ** 2) * 100) * 100;
   $('#hud').innerHTML = `<span class="pill">${esc(ME.name)} · Niv. ${L} <span class="xpb"><i style="width:${pct}%"></i></span></span>
   <span class="row" style="gap:6px"><span class="pill"><img src="img/poteorb.webp">${ME.orbs}</span><span class="pill">🧪 ${ME.potions}</span></span>`;
+  window.SHOP?.pill();
 }
 function setUI(html) { $('#ui').innerHTML = html }
 function banner(t, sub) { document.querySelectorAll('.banner').forEach(b => b.remove()); if (!t) return; const b = document.createElement('div'); b.className = 'banner'; b.innerHTML = `<b>${t}</b>${sub ? `<small>${sub}</small>` : ''}`; document.body.append(b) }
@@ -193,6 +195,7 @@ function pickStarter(sp) {
 
 /* ---- Main AR ---- */
 function screenMain() {
+  window.__encOn = 0; document.getElementById('orbpick')?.remove();
   clearWorld(); banner(null); sheet(null); startCam();
   startGeo(); setTimeout(pollSpots, 300); window.RAIDS?.onMain(); window.MAP?.onMain(); window.STORY?.onMain(); autoFaces(); setTimeout(askFacePublic, 1500);
   setUI(`<div class="spotbar" id="spotbar"></div><div class="bx" style="text-align:center;font-size:12.5px;margin-bottom:14px">Vise un objet (canette, plante, vélo, chat…) et lance un scan pour révéler le Mal caché.</div>
@@ -400,7 +403,7 @@ window.scan = async () => {
     fr.remove();
     if (xsp) { flash('#f6e27a'); burst(W() / 2, H() * .42, 'gold', 40); banner(`OBJET DÉTECTÉ : ${esc(String(xlab).toUpperCase())}`, `Un Mal ${TYPES[SPECIES[xsp].type].i} ${SPECIES[xsp].type} se cachait dedans !`); await sleep(900); { const R = maybeRare(xsp, rollRarity(xsp)); if (R.zone) { window.__rareNext = true; banner(`${R.zone.i} ZONE RARE : ${esc(R.zone.name.toUpperCase())}`, `Un Mal rare a pris sa place : ${SPECIES[R.sp].name} !`); flash('#f6e27a'); await sleep(1200) } return encounter(R.sp, R.rarity, 'scan', null) } }
     if (!found) { const dark = lum(SRC()) < 55; banner('RIEN ICI…', dark ? 'Pas assez de lumière : allume ou rapproche-toi d\'une lampe.' : (lastAll.some(p => p.class === 'person') ? 'Je ne transforme pas les humains 😄 Vise un objet : canette, plante, vélo, chaise…' : 'Rapproche-toi de l\'objet et garde-le bien au centre.')); setTimeout(() => banner(null), 3200); return }
-    let sp = fromObject(found.class), rar = rollRarity(sp); const RZ = maybeRare(sp, rar); sp = RZ.sp; rar = RZ.rarity;
+    let sp = fromObject(found.class), rar = rollRarity(sp); const RZ = maybeRare(sp, rar); sp = RZ.sp; rar = RZ.rarity; if (window.SHOP?.lureActive() && rar < 5 && Math.random() < .5) rar++;
     flash('#f6e27a'); burst(W() / 2, H() * .42, 'gold', 40);
     banner(`OBJET DÉTECTÉ : ${esc((FR[found.class] || found.class).toUpperCase())}`, `Un Mal ${TYPES[SPECIES[sp].type].i} ${SPECIES[sp].type} se cachait dedans !`);
     await sleep(900); if (RZ.zone) { window.__rareNext = true; banner(`${RZ.zone.i} ZONE RARE : ${esc(RZ.zone.name.toUpperCase())}`, `Un Mal rare a pris sa place : ${SPECIES[sp].name} !`); flash('#f6e27a'); await sleep(1200) } encounter(sp, rar, 'scan', null);
@@ -413,7 +416,7 @@ let enc = null;
 function encounter(sp, rarity, source, spawnId) {
   clearWorld(); const s = SPECIES[sp];
   const el = creatureEl(sp, `${TYPES[s.type].i} ${s.name} · ${RARITY[rarity]}`); const a = anchor(el, { d: 3, h: .9 });
-  enc = { sp, rarity, source, spawnId, a, tries: 0, rare: !!window.__rareNext }; window.__rareNext = false;
+  enc = { sp, rarity, source, spawnId, a, tries: 0, rare: !!window.__rareNext }; window.__rareNext = false; window.__encOn = 1; setTimeout(() => window.SHOP?.orbChip(), 600);
   banner(rarity >= 4 ? `✦ ${RARITY[rarity].toUpperCase()} ✦` : 'UN MAL APPARAÎT !', `${s.name} sauvage`);
   setUI(`<div class="dock"><button class="dk" onclick="screenMain()"><i>🏃</i>Fuir</button>
   <span style="width:84px"></span><button class="dk" id="throw" style="position:absolute;right:14px;bottom:calc(220px + env(safe-area-inset-bottom))"><i>🎯</i>Auto</button><button class="dk" onclick="openCollection()"><i>🃏</i>Collection</button></div>`);
@@ -437,7 +440,8 @@ async function throwOrb(res) {
   const top0 = parseFloat(o.style.top);
   await o.animate([{ top: top0 + 'px' }, { top: top0 + 90 + 'px' }], { duration: 320, easing: 'cubic-bezier(.5,0,.8,1.4)', fill: 'forwards' }).finished;
   o.style.top = top0 + 90 + 'px';
-  const chance = Math.min(.97, [0, .85, .72, .55, .4, .25][enc.rarity] + enc.tries * .08 + (res?.bonus || 0));
+  const ob = await (window.SHOP?.orbBonus?.() || 0);
+  const chance = Math.min(.97, [0, .85, .72, .55, .4, .25][enc.rarity] + enc.tries * .08 + (res?.bonus || 0) + (ob || 0));
   const ok = Math.random() < chance, wobbles = ok ? 3 : 1 + Math.floor(Math.random() * 3);
   for (let i = 0; i < wobbles; i++) {
     await sleep(380); SFX.wobble(); navigator.vibrate?.(25);
@@ -737,6 +741,7 @@ async function boot() {
   }
   screenMain();
   if (!window.__flip) { window.__flip = 1; const b = document.createElement('button'); b.id = 'camflip'; b.textContent = '🔄'; b.title = 'Changer de caméra'; b.style.cssText = 'position:fixed;right:44px;top:calc(env(safe-area-inset-top) + 172px);z-index:6;width:40px;height:40px;border-radius:50%;background:rgba(10,10,12,.72);border:1px solid #d4af3766;font-size:18px;backdrop-filter:blur(8px)'; b.onclick = () => window.flipCam(); document.body.append(b) }
+  if (!window.__shop) try { window.__shop = 1; initShop({ rpc, key: () => KEY, me: () => ME, esc, sheet, toast, refresh: async () => { await refresh(); renderHud() } }) } catch (e) { console.warn('shop', e) }
   if (!window.__daily) try { window.__daily = 1; initDaily({ rpc, key: () => KEY, me: () => ME, esc, img, sheet, toast }); dailyPill() } catch (e) { console.warn('daily', e) }
   if (!window.__rares) try { window.__rares = 1; initRares() } catch (e) { console.warn('rares', e) }
   if (!window.MAP) try { window.MAP = initMap({ rpc, key: () => KEY, me: () => ME, toast, esc, encounter, SPECIES, TYPES, RARITY, img, EVO }); window.MAP.onMain?.() } catch (e) { console.warn('map', e) }
