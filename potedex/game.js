@@ -146,8 +146,25 @@ function screenNoKey() {
   <input type="text" id="su-y" pattern="[0-9]*" placeholder="Année de naissance" inputmode="numeric" min="1900" max="2026">
   <label style="display:flex;gap:10px;font-size:12px;line-height:1.4;text-align:left;color:var(--mut);margin-top:10px;align-items:flex-start"><input type="checkbox" id="su-ok" style="width:18px;height:18px;flex:none;margin-top:1px"><span>J'ai 15 ans ou plus et j'accepte les <a href="confidentialite.html" target="_blank" style="color:var(--g2)">règles et la confidentialité</a>.</span></label>
   <button class="btn" style="margin-top:12px" onclick="signup()">Entrer dans le PoteDex</button></div>
-  <p style="font-size:12px;color:var(--mut)">Déjà dresseur ? Ouvre ton lien perso.</p></div>`;
+  <div class="pn" style="text-align:left;width:100%;max-width:340px"><div class="lb">Déjà dresseur ? Se connecter</div>
+  <input type="text" id="li-n" placeholder="Ton pseudo" maxlength="20" style="margin-bottom:8px" autocomplete="username">
+  <input type="date" id="li-d" style="margin-bottom:4px"><small style="color:var(--mut);font-size:11px">Ta date de naissance (à activer avant dans ton Profil)</small>
+  <button class="btn ghost" style="margin-top:10px" onclick="loginDob()">Se connecter</button></div>
+  <p style="font-size:12px;color:var(--mut)">Ou ouvre ton lien perso.</p></div>`;
 }
+window.loginDob = async () => {
+  const n = $('#li-n').value.trim(), d = $('#li-d').value; if (!n || !d) return toast('Pseudo et date de naissance');
+  try { const r = await rpc('pd_login', { p_name: n, p_dob: d }); KEY = r.key; saveKey(KEY); toast(`Re-bonjour ${esc(r.name)} !`); boot() } catch (e) { toast(esc(e.message)) }
+};
+window.openLogin = async () => {
+  let has = false; try { has = await rpc('pd_login_has', { p_key: KEY }) } catch { }
+  sheet(`<div class="sh-h"><div><div class="k">Compte</div><h2>Connexion sur un autre tel</h2></div><button class="x" onclick="openMe()">‹</button></div>
+  <div class="pn"><p style="font-size:14px;line-height:1.5">Active-la pour te reconnecter avec <b>ton pseudo + ta date de naissance</b> si tu changes de téléphone. Ta date est gardée chiffrée, personne ne peut la lire.</p>
+  ${has ? '<p style="margin-top:8px;color:var(--g2);font-weight:800">✓ Connexion activée</p>' : ''}
+  <input type="date" id="lg-d" style="margin-top:10px"></div>
+  <div style="padding:0 16px"><button class="btn" onclick="saveLogin()">${has ? 'Changer la date' : 'Activer'}</button></div>`);
+};
+window.saveLogin = async () => { const d = $('#lg-d').value; if (!d) return toast('Choisis ta date'); try { await rpc('pd_login_set', { p_key: KEY, p_dob: d }); toast('Connexion activée ✓'); openLogin() } catch (e) { toast(esc(e.message)) } };
 window.signup = async () => {
   const n = $('#su-n').value.trim(), y = +$('#su-y').value;
   if (!$('#su-ok').checked) return toast('Coche la case pour continuer');
@@ -520,6 +537,7 @@ window.openMe = async () => {
   <div style="padding:12px 16px 0"><button class="btn" onclick="openCard()">✦ Ma fiche dresseur</button></div>
   <div class="pn"><div class="tgl"><span>Combat détecté : être repérable par la bande à ~50 m (position jamais affichée)</span><button class="sw ${ME.loc_share ? 'on' : ''}" onclick="toggleLoc(this)"></button></div><p style="font-size:12px;color:var(--mut)">Un bip quand un pote est dans le coin. Ta position n'est partagée qu'avec celui dont tu acceptes le défi, 15 min max.</p></div>
   <div class="pn"><div class="tgl"><span>Visible par les autres dresseurs (hors bande)</span>${ME.minor ? '<span style="font-size:12px;color:var(--mut)">18 ans +</span>' : `<button class="sw ${ME.public ? 'on' : ''}" onclick="togglePublic(this)"></button>`}</div><p style="font-size:12px;color:var(--mut)">${ME.minor ? 'Avant 18 ans, seule ta bande peut te voir et te défier.' : 'Désactivé par défaut. Si activé, les dresseurs qui l\'ont aussi activé peuvent te détecter à ~50 m (jamais ta position) et te défier.'}</p></div>
+  <div class="pn"><div class="tgl"><span>🔑 Connexion pseudo + date</span><button class="x" style="width:auto;padding:0 12px;border-radius:12px" onclick="openLogin()">Régler</button></div></div>
   <div class="pn"><div class="tgl"><span>👁 Scan dresseur : être reconnu par la bande</span><button class="x" style="width:auto;padding:0 12px;border-radius:12px" onclick="openFace()">Régler</button></div></div>
   ${ME.adult ? `<div class="pn"><div class="lb">Reconnaissable par tous les dresseurs</div><p style="font-size:12px;color:var(--mut);margin:4px 0 8px">Si Oui, ta photo et ta fiche sont visibles par tous. Jamais ta position.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" onclick="facePub(true,1)">Oui</button><button class="btn ghost" onclick="facePub(false,1)">Non</button></div></div>` : ''}
   <div class="pn"><div class="lb">Modifier ma date de naissance</div><p style="font-size:12px;color:var(--mut);margin:4px 0 8px">Possible une seule fois. Ensuite, demande à l'admin.</p><div class="row"><input type="text" id="myby" placeholder="Année (ex. 2008)" inputmode="numeric" maxlength="4"><button class="btn" style="width:auto;padding:12px 16px" onclick="setBirth()">✓</button></div></div>
