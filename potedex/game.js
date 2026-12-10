@@ -8,6 +8,8 @@ import { initTrades } from './echanges.js';
 import { loadMobileNet, classifyExtra, fromExtra, EXTRA_OBJECTS } from './extra.js';
 import { POOL } from './data.js';
 import { initRares, maybeRare } from './rares.js';
+import { initDaily, renderPill as dailyPill } from './daily.js';
+import { armThrow, autoThrow, disarm as disarmThrow, takeOrb, hideTarget, SFX, popText } from './throw.js';
 import { SPECIES, STARTERS, TYPES, mult, fromObject, rollRarity, rollStats, statsOf, img, RARITY, FR, PERMA, spotSpecies, EVO } from './data.js';
 
 /* ============ API (Supabase RPC, publishable key only) ============ */
@@ -64,7 +66,7 @@ async function askMotion() {
 const anchors = new Set();
 function anchor(el, opts = {}) { const a = { el, yaw0: yawS + (opts.dyaw || 0), d: opts.d ?? 1.25 / (opts.size ?? .6), h: opts.h ?? .75, flat: !!opts.flat }; anchors.add(a); $('#world').append(el); place(a); return a }
 function unanchor(a) { anchors.delete(a); a.el.remove() }
-function clearWorld() { anchors.forEach(unanchor); document.querySelectorAll('.arbtn').forEach(e => e.remove()) }
+function clearWorld() { disarmThrow(); anchors.forEach(unanchor); document.querySelectorAll('.arbtn').forEach(e => e.remove()) }
 // Virtual ground plane: phone ~1.35 m above the floor; things stand at distance d on a world-locked bearing.
 const HFOV = 50, VFOV = 64, CAMH = 1.35, D2R = Math.PI / 180;
 let yawS = 0, pitchS = 78;
@@ -192,9 +194,11 @@ function screenMain() {
   clearWorld(); banner(null); sheet(null); startCam();
   startGeo(); setTimeout(pollSpots, 300); window.RAIDS?.onMain(); window.MAP?.onMain(); window.STORY?.onMain(); autoFaces(); setTimeout(askFacePublic, 1500);
   setUI(`<div class="spotbar" id="spotbar"></div><div class="bx" style="text-align:center;font-size:12.5px;margin-bottom:14px">Vise un objet (canette, plante, vélo, chat…) et lance un scan pour révéler le Mal caché.</div>
+  <div class="row" style="gap:8px;justify-content:center;margin-bottom:10px"><button class="pill" id="dailypill" onclick="openDaily()" style="border:1px solid var(--gold);color:var(--gold)">🎯 Défis</button><button class="pill" onclick="openLeaderboard()" style="border:1px solid var(--gold);color:var(--gold)">🏆 Classement</button></div>
   <div class="dock"><button class="dk" onclick="openCollection()"><i>🃏</i>Collection</button><button class="dk" onclick="openBande()"><i>👥</i>Bande</button>
   <button class="dk big" onclick="scan()"><i><img src="img/poteorb.webp"></i>SCANNER</button>
   <button class="dk" onclick="openBattle()"><i>⚔️</i>Combat</button><button class="dk" onclick="openMap()"><i>🗺️</i>Carte</button><button class="dk" onclick="openMe()"><i>🪪</i>Profil</button></div>`);
+  dailyPill();
 }
 
 
@@ -272,7 +276,7 @@ let coco, cocoP;
 const loadCoco = () => cocoP ||= (async () => { if (TEST) await tf.setBackend('cpu'); await tf.ready(); coco = await cocoSsd.load({ base: 'lite_mobilenet_v2', modelUrl: new URL('lib/coco/model.json', location.href).href }); return coco })();
 
 let faceCache = null, faceAt = 0;
-window.fdbg = m => { window.__fdbg = m; console.log('FDBG', m); if (ME?.is_admin || TEST) { let d = $('#fdbg'); if (!d) { d = document.createElement('div'); d.id = 'fdbg'; d.style.cssText = 'position:fixed;left:8px;right:8px;top:64px;z-index:99;font:11px monospace;color:#f6e27a;background:#000a;padding:4px 8px;border-radius:6px;pointer-events:none'; document.body.appendChild(d) } d.textContent = '🛠 ' + m; clearTimeout(d.t); d.t = setTimeout(() => d.remove(), 12000) } };
+window.fdbg = m => { window.__fdbg = m; console.log('FDBG', m); if (TEST) { let d = $('#fdbg'); if (!d) { d = document.createElement('div'); d.id = 'fdbg'; d.style.cssText = 'position:fixed;left:8px;right:8px;top:64px;z-index:99;font:11px monospace;color:#f6e27a;background:#000a;padding:4px 8px;border-radius:6px;pointer-events:none'; document.body.appendChild(d) } d.textContent = '🛠 ' + m; clearTimeout(d.t); d.t = setTimeout(() => d.remove(), 12000) } };
 async function getFaces() { if (!faceCache || Date.now() - faceAt > 60000) { faceCache = await rpc('pd_faces', { p_key: KEY }); faceAt = Date.now() } return faceCache }
 const faceD = (q, t) => Math.min(dist(q, t.descr), ...(t.descrs || []).map(d => dist(q, d)));
 async function scanFaces(getSrc, frames = 1) {
@@ -299,7 +303,7 @@ async function scanFaces(getSrc, frames = 1) {
     let html = '';
     for (const v of ok) {
       const best = v.t, b = last[best.id].detection.box, x = ox + (b.x + b.width / 2) * k, y = oy + b.y * k, w = b.width * k;
-      html += `<div class="tface ok" style="left:${x - w / 2}px;top:${y}px;width:${w}px;height:${b.height * k}px"></div><div style="position:absolute;left:${Math.min(innerWidth - 260, Math.max(10, x - 125))}px;top:${Math.max(70, y - 130)}px">${window.CARDS ? CARDS.compact(best) : ''}</div>`;
+      html += `<div class="tface ok" style="left:${x - w / 2}px;top:${y}px;width:${w}px;height:${b.height * k}px"></div><div style="position:absolute;left:${Math.min(innerWidth - 260, Math.max(10, x - 125))}px;top:${Math.max(150, Math.min(innerHeight - 330, y + b.height * k + 14))}px">${window.CARDS ? CARDS.compact(best) : ''}</div>`;
     }
     $('#tscan')?.remove(); const layer = document.createElement('div'); layer.id = 'tscan'; layer.innerHTML = html; document.body.appendChild(layer);
     flash('#f6e27a'); navigator.vibrate?.([40, 30, 80]);
@@ -348,7 +352,7 @@ window.facePub = async (on, fromProfile) => {
 };
 let scanning = false;
 window.scan = async () => {
-  if (scanning) return; scanning = true;
+  if (scanning) return; scanning = true; window.dailyTrack?.('scan');
   const fr = document.createElement('div'); fr.className = 'scanframe'; fr.innerHTML = '<i></i><i></i><i></i><i></i><div class="ln"></div>'; document.body.append(fr);
   banner('SCAN EN COURS…', 'Garde l\'objet dans le cadre');
   try {
@@ -392,12 +396,12 @@ window.scan = async () => {
     } catch (e) { console.warn('extra', e) }
     if (found && !xsp) await lockBox(found.bbox, FR[found.class] || found.class, SRC());
     fr.remove();
-    if (xsp) { flash('#f6e27a'); burst(W() / 2, H() * .42, 'gold', 40); banner(`OBJET DÉTECTÉ : ${esc(String(xlab).toUpperCase())}`, `Un Mal ${TYPES[SPECIES[xsp].type].i} ${SPECIES[xsp].type} se cachait dedans !`); await sleep(900); { const R = maybeRare(xsp, rollRarity(xsp)); if (R.zone) { banner(`${R.zone.i} ZONE RARE : ${esc(R.zone.name.toUpperCase())}`, `Un Mal rare a pris sa place : ${SPECIES[R.sp].name} !`); flash('#f6e27a'); await sleep(1200) } return encounter(R.sp, R.rarity, 'scan', null) } }
+    if (xsp) { flash('#f6e27a'); burst(W() / 2, H() * .42, 'gold', 40); banner(`OBJET DÉTECTÉ : ${esc(String(xlab).toUpperCase())}`, `Un Mal ${TYPES[SPECIES[xsp].type].i} ${SPECIES[xsp].type} se cachait dedans !`); await sleep(900); { const R = maybeRare(xsp, rollRarity(xsp)); if (R.zone) { window.__rareNext = true; banner(`${R.zone.i} ZONE RARE : ${esc(R.zone.name.toUpperCase())}`, `Un Mal rare a pris sa place : ${SPECIES[R.sp].name} !`); flash('#f6e27a'); await sleep(1200) } return encounter(R.sp, R.rarity, 'scan', null) } }
     if (!found) { const dark = lum(SRC()) < 55; banner('RIEN ICI…', dark ? 'Pas assez de lumière : allume ou rapproche-toi d\'une lampe.' : (lastAll.some(p => p.class === 'person') ? 'Je ne transforme pas les humains 😄 Vise un objet : canette, plante, vélo, chaise…' : 'Rapproche-toi de l\'objet et garde-le bien au centre.')); setTimeout(() => banner(null), 3200); return }
     let sp = fromObject(found.class), rar = rollRarity(sp); const RZ = maybeRare(sp, rar); sp = RZ.sp; rar = RZ.rarity;
     flash('#f6e27a'); burst(W() / 2, H() * .42, 'gold', 40);
     banner(`OBJET DÉTECTÉ : ${esc((FR[found.class] || found.class).toUpperCase())}`, `Un Mal ${TYPES[SPECIES[sp].type].i} ${SPECIES[sp].type} se cachait dedans !`);
-    await sleep(900); if (RZ.zone) { banner(`${RZ.zone.i} ZONE RARE : ${esc(RZ.zone.name.toUpperCase())}`, `Un Mal rare a pris sa place : ${SPECIES[sp].name} !`); flash('#f6e27a'); await sleep(1200) } encounter(sp, rar, 'scan', null);
+    await sleep(900); if (RZ.zone) { window.__rareNext = true; banner(`${RZ.zone.i} ZONE RARE : ${esc(RZ.zone.name.toUpperCase())}`, `Un Mal rare a pris sa place : ${SPECIES[sp].name} !`); flash('#f6e27a'); await sleep(1200) } encounter(sp, rar, 'scan', null);
   } catch (e) { fr.remove(); banner(null); toast('Scan impossible : ' + esc(e.message)) }
   finally { scanning = false }
 };
@@ -407,43 +411,58 @@ let enc = null;
 function encounter(sp, rarity, source, spawnId) {
   clearWorld(); const s = SPECIES[sp];
   const el = creatureEl(sp, `${TYPES[s.type].i} ${s.name} · ${RARITY[rarity]}`); const a = anchor(el, { d: 3, h: .9 });
-  enc = { sp, rarity, source, spawnId, a, tries: 0 };
+  enc = { sp, rarity, source, spawnId, a, tries: 0, rare: !!window.__rareNext }; window.__rareNext = false;
   banner(rarity >= 4 ? `✦ ${RARITY[rarity].toUpperCase()} ✦` : 'UN MAL APPARAÎT !', `${s.name} sauvage`);
   setUI(`<div class="dock"><button class="dk" onclick="screenMain()"><i>🏃</i>Fuir</button>
-  <button class="dk big" id="throw"><i><img src="img/poteorb.webp"></i>LANCER</button><button class="dk" onclick="openCollection()"><i>🃏</i>Collection</button></div>`);
-  $('#throw').onclick = throwOrb;
+  <span style="width:84px"></span><button class="dk" id="throw" style="position:absolute;right:14px;bottom:calc(220px + env(safe-area-inset-bottom))"><i>🎯</i>Auto</button><button class="dk" onclick="openCollection()"><i>🃏</i>Collection</button></div>`);
+  $('#throw').onclick = () => { if (ME.orbs < 1) return toast('Plus de PoteOrbs ! Gagne des combats pour en récupérer.'); autoThrow() };
+  armEnc();
   document.querySelectorAll('.arbtn').forEach(e => e.remove()); document.body.insertAdjacentHTML('beforeend', arLink(sp, 'Lancer une PoteOrb'));
-  onQL(() => setTimeout(throwOrb, 600));
+  onQL(() => setTimeout(autoThrow, 600));
 }
 window.screenMain = screenMain;
-async function throwOrb() {
-  if (!enc || enc.busy) return; if (ME.orbs < 1) return toast('Plus de PoteOrbs ! Gagne des combats pour en récupérer.');
-  enc.busy = true; const [tx, ty] = center(enc.a.el.querySelector('img'));
-  const o = document.createElement('img'); o.src = 'img/poteorb.webp'; o.className = 'orb'; document.body.append(o);
-  const sx = W() / 2 - 36, sy = H() - 150;
-  await o.animate([{ left: sx + 'px', top: sy + 'px', transform: 'scale(1) rotate(0)' }, { left: (sx + tx - 36) / 2 + 'px', top: Math.min(sy, ty) - 160 + 'px', transform: 'scale(.8) rotate(360deg)', offset: .5 }, { left: tx - 36 + 'px', top: ty - 36 + 'px', transform: 'scale(.6) rotate(720deg)' }], { duration: 750, easing: 'ease-in', fill: 'forwards' }).finished;
+function armEnc() {
+  if (!enc) return; if (ME.orbs < 1) { toast('Plus de PoteOrbs ! Gagne des combats pour en récupérer.'); return }
+  armThrow({ rarity: enc.rarity, target: () => enc?.a?.el?.querySelector('img'), onHit: res => throwOrb(res), onMiss: () => banner('RATÉ !', 'Vise le cercle et glisse plus fort') });
+}
+async function throwOrb(res) {
+  if (!enc || enc.busy) return; enc.busy = true; hideTarget();
+  const [tx, ty] = center(enc.a.el.querySelector('img'));
+  const o = takeOrb(); const rr = o.getBoundingClientRect(); o.id = ''; o.className = 'orb'; o.getAnimations().forEach(x => x.cancel());
+  Object.assign(o.style, { transform: '', left: rr.left + rr.width / 2 - 36 + 'px', top: rr.top + rr.height / 2 - 36 + 'px', width: '72px', height: '72px', bottom: 'auto', marginLeft: 0 });
   flash('#fff8d0'); burst(tx, ty, 'gold', 50);
   await enc.a.el.animate([{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: 'scale(.05) translateY(-200px)', filter: 'brightness(4)', opacity: 0 }], { duration: 450, fill: 'forwards' }).finished;
-  await o.animate([{ top: ty - 36 + 'px' }, { top: ty + 60 + 'px' }], { duration: 300, easing: 'cubic-bezier(.5,0,.8,1.4)', fill: 'forwards' }).finished;
-  const chance = [0, .85, .72, .55, .4, .25][enc.rarity] + enc.tries * .08;
-  for (let i = 0; i < 3; i++) { await sleep(350); await o.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-22deg)' }, { transform: 'rotate(18deg)' }, { transform: 'rotate(0)' }], { duration: 450 }).finished; if (i === 1 && Math.random() > chance) break; if (i === 2) { enc.ok = true } }
+  const top0 = parseFloat(o.style.top);
+  await o.animate([{ top: top0 + 'px' }, { top: top0 + 90 + 'px' }], { duration: 320, easing: 'cubic-bezier(.5,0,.8,1.4)', fill: 'forwards' }).finished;
+  o.style.top = top0 + 90 + 'px';
+  const chance = Math.min(.97, [0, .85, .72, .55, .4, .25][enc.rarity] + enc.tries * .08 + (res?.bonus || 0));
+  const ok = Math.random() < chance, wobbles = ok ? 3 : 1 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < wobbles; i++) {
+    await sleep(380); SFX.wobble(); navigator.vibrate?.(25);
+    await o.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-24deg)' }, { transform: 'rotate(18deg)' }, { transform: 'rotate(0)' }], { duration: 480, easing: 'ease-in-out' }).finished;
+  }
+  await sleep(300);
   const [ox, oy] = center(o);
-  if (enc.ok) {
-    burst(ox, oy, 'gold', 70); flash('#f6e27a'); navigator.vibrate?.([30, 50, 80]);
+  if (ok) {
+    SFX.click(); navigator.vibrate?.([30, 50, 80]);
+    o.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(2.5) drop-shadow(0 0 20px #f6e27a)' }, { filter: 'brightness(1)' }], { duration: 500 });
+    burst(ox, oy, 'gold', 80); flash('#f6e27a'); setTimeout(SFX.catch, 250); popText(ox, oy - 80, '★ ★ ★', '#f6e27a');
     try {
       const c = await rpc('pd_catch', { p_key: KEY, p_species: enc.sp, p_nick: SPECIES[enc.sp].name, p_rarity: enc.rarity, p_stats: rollStats(), p_source: enc.source, p_spawn: enc.spawnId, p_starter: false });
-      o.remove(); await refresh(); clearWorld();
+      window.dailyTrack?.('catch'); if (!enc.tries) window.dailyTrack?.('first'); if (enc.rare) window.dailyTrack?.('rare'); if ((res?.bonus || 0) >= .15) window.dailyTrack?.('great'); if (res?.label?.includes('Courbe')) window.dailyTrack?.('curve');
+      await sleep(500); o.remove(); await refresh(); clearWorld();
       banner('CAPTURÉ !', `${SPECIES[c.species].name} niv. ${c.level} rejoint ta collection · +${50 * c.rarity} XP`);
       setUI(`<div class="row"><button class="btn ghost" onclick="openCollection()">Voir la collection</button><button class="btn" onclick="screenMain()">Continuer</button></div>`);
     } catch (e) { o.remove(); toast(esc(e.message)); screenMain() }
   } else {
-    o.remove(); burst(ox, oy, 'hit', 30);
+    SFX.escape(); navigator.vibrate?.([80, 40, 80]);
+    await o.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)', filter: 'brightness(3)' }, { transform: 'scale(0)', opacity: 0 }], { duration: 350 }).finished;
+    o.remove(); burst(ox, oy, 'hit', 40); flash('#fff');
     ME.orbs--; renderHud(); enc.tries++; enc.busy = false; enc.ok = false;
-    enc.a.el.animate([{ transform: 'scale(.05)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 400, fill: 'forwards' });
+    enc.a.el.animate([{ transform: 'scale(.05)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: .7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 450, fill: 'forwards' });
     if (Math.random() < .18 * enc.tries) { banner('IL S\'EST ENFUI…'); await sleep(900); unanchor(enc.a); await sleep(900); return screenMain() }
-    banner('PRESQUE !', 'Il est sorti de la PoteOrb. Relance !');
-    // server only spends orbs on success: sync the visible count
-    setTimeout(refresh, 1500);
+    banner(wobbles >= 3 ? 'ARGH ! PRESQUE !' : wobbles === 2 ? 'AÏE ! PRESQUE !' : 'OH NON !', 'Il est sorti de la PoteOrb. Relance !');
+    setTimeout(refresh, 1500); setTimeout(armEnc, 500);
   }
 }
 
@@ -613,7 +632,7 @@ window.stopSelfie = () => { window._selfie?.getTracks().forEach(t => t.stop()); 
 
 let scanLoop = 0;
 window.scanTrainer = async () => {
-  sheet(null); clearWorld(); await startCam(); banner('SCAN DRESSEUR', 'Vise un pote de la bande');
+  sheet(null); clearWorld(); document.body.classList.add('tscan'); await startCam(); banner('SCAN DRESSEUR', 'Vise un pote de la bande');
   const known = await rpc('pd_faces', { p_key: KEY }); await window.CARDS?.photos();
   try { await withTimeout(loadFA(), TEST ? 120000 : 45000, 'Le scan met trop de temps à charger') } catch (e) { banner(null); return toast(esc(e.message)) }
   const v = window.__scanImg || $('#cam'), layer = document.createElement('div'); layer.id = 'tscan'; document.body.appendChild(layer);
@@ -630,12 +649,12 @@ window.scanTrainer = async () => {
       const b = r.detection.box, x = ox + (b.x + b.width / 2) * k, y = oy + b.y * k, w = b.width * k;
       if (!best) return `<div class="tface no" style="left:${x - w / 2}px;top:${y}px;width:${w}px;height:${b.height * k}px"><span>Pas dans le Dex</span></div>`;
       return `<div class="tface ok" style="left:${x - w / 2}px;top:${y}px;width:${w}px;height:${b.height * k}px"></div>
-      <div style="position:absolute;left:${Math.min(innerWidth - 260, Math.max(10, x - 125))}px;top:${Math.max(70, y - 130)}px">${window.CARDS ? CARDS.compact(best) : ''}</div>`;
+      <div style="position:absolute;left:${Math.min(innerWidth - 260, Math.max(10, x - 125))}px;top:${Math.max(150, Math.min(innerHeight - 330, y + b.height * k + 14))}px">${window.CARDS ? CARDS.compact(best) : ''}</div>`;
     }).join('');
     await sleep(350);
   }
 };
-window.stopScanTrainer = () => { scanLoop++; $('#tscan')?.remove(); banner(null); screenMain() };
+window.stopScanTrainer = () => { document.body.classList.remove('tscan'); scanLoop++; $('#tscan')?.remove(); banner(null); screenMain() };
 
 /* ============ AR Battle ============ */
 window.openBattle = async (mineId) => {
@@ -680,7 +699,7 @@ window.startBattle = async (mineId, i, j) => {
     if (won) { elB.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.3) translateY(80px)' }], { duration: 700, fill: 'forwards' }); burst(W() / 2, H() * .4, 'gold', 80) }
     else elA.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(80px)' }], { duration: 700, fill: 'forwards' });
     banner(won ? 'VICTOIRE !' : 'K.O.…', won ? '+120 XP pour ton Mal · +2 PoteOrbs' : '+40 XP · +1 PoteOrb. Revanche ?');
-    try { await rpc('pd_battle', { p_key: KEY, p_mine: A.c.id, p_opp: oc.id, p_won: won }); await refresh() } catch (e) { toast(esc(e.message)) }
+    try { await rpc('pd_battle', { p_key: KEY, p_mine: A.c.id, p_opp: oc.id, p_won: won }); if (won) window.dailyTrack?.('win'); await refresh() } catch (e) { toast(esc(e.message)) }
     setUI(`<div class="row"><button class="btn ghost" onclick="cleanupBattle();openCollection()">Collection</button><button class="btn" onclick="cleanupBattle();screenMain()">Continuer</button></div>`);
   };
   window.cleanupBattle = () => { top.remove(); elA.remove(); clearWorld(); banner(null) };
@@ -715,6 +734,7 @@ async function boot() {
   }
   screenMain();
   if (!window.__flip) { window.__flip = 1; const b = document.createElement('button'); b.id = 'camflip'; b.textContent = '🔄'; b.title = 'Changer de caméra'; b.style.cssText = 'position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 52px);z-index:6;width:40px;height:40px;border-radius:50%;background:rgba(10,10,12,.72);border:1px solid #d4af3766;font-size:18px;backdrop-filter:blur(8px)'; b.onclick = () => window.flipCam(); document.body.append(b) }
+  if (!window.__daily) try { window.__daily = 1; initDaily({ rpc, key: () => KEY, me: () => ME, esc, img, sheet, toast }); dailyPill() } catch (e) { console.warn('daily', e) }
   if (!window.__rares) try { window.__rares = 1; initRares() } catch (e) { console.warn('rares', e) }
   if (!window.MAP) try { window.MAP = initMap({ rpc, key: () => KEY, me: () => ME, toast, esc, encounter, SPECIES, TYPES, RARITY, img, EVO }); window.MAP.onMain?.() } catch (e) { console.warn('map', e) }
   if (!window.PVP) window.PVP = initPvp({ rpc, key: () => KEY, me: () => ME, esc, img, SPECIES, TYPES, sheet, toast, setUI, banner, sleep, burst, flash, floatText, screenShake, moveName, center, creatureEl, anchor, clearWorld, startCam, askMotion, refresh, screenMain, W, H });

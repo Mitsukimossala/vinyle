@@ -171,3 +171,5 @@ h2{background:var(--goldg);-webkit-background-clip:text;background-clip:text;col
 @keyframes lockin{from{transform:scale(1.6);opacity:0}}
 .ring,.spot .mote{display:none!important}
 .dock .dk i{width:46px;height:46px;font-size:20px}.dock .dk{font-size:10px;letter-spacing:.2px}
+#toast{top:auto!important;bottom:calc(150px + env(safe-area-inset-bottom))!important}
+body.tscan #rarezone,body.tscan #camflip,body.tscan #fdbg{display:none!important}
