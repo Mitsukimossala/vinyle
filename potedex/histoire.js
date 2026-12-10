@@ -10,7 +10,7 @@ import { champImg, CAST, CHAPTERS, LAST, BADGES, KINDS, rng, champName } from '.
 
 let C, S = null, pos = null, geoId = null, heading = null, chipT = null, beacon = null, busy = false;
 const $ = s => document.querySelector(s);
-const LS = 'pd.story.p';
+const LS = /(^|[?&#])demo\b/.test(location.search + location.hash) ? 'pd.story.demo' : 'pd.story.p';
 const ARRIVE = 70;                        // mètres
 const TEST = location.search.includes('test');
 const prog = () => { try { return JSON.parse(localStorage.getItem(LS)) || {} } catch { return {} } };

@@ -14,6 +14,7 @@ const dist = (a, b, c, d) => { const R = 6371e3, r = x => x * Math.PI / 180, x =
 const near = (p, [la, ln, rad]) => p && dist(p.lat, p.lng, la, ln) <= rad;
 
 export function active() {
+  if (/(^|[?&#])demo\b/.test(location.search + location.hash)) return ZONES.slice();
   const h = new Date().getHours(), out = [];
   for (const z of ZONES) {
     if (z.id === 'nuit' ? (h >= 21 || h < 6) : z.id === 'pluie' ? rain : z.place ? near(pos, z.place) : z.places ? z.places.some(p => near(pos, p)) : false) out.push(z);

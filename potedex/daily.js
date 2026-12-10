@@ -1,4 +1,5 @@
 // Défis du jour (local, resets each day) + classement de la bande.
+const DK = /(^|[?&#])demo\b/.test(location.search + location.hash) ? 'pd.daily.demo' : 'pd.daily';
 const POOL = [
   { id: 'catch3', t: 'Capture 3 Mals', ev: 'catch', n: 3 },
   { id: 'catch5', t: 'Capture 5 Mals', ev: 'catch', n: 5 },
@@ -13,7 +14,7 @@ const POOL = [
 const today = () => new Date().toLocaleDateString('fr-CA');
 const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0 } return h };
 function load() {
-  const d = today(); let s; try { s = JSON.parse(localStorage.getItem('pd.daily') || 'null') } catch { }
+  const d = today(); let s; try { s = JSON.parse(localStorage.getItem(DK) || 'null') } catch { }
   if (!s || s.day !== d) {
     const h = hash(d), picks = [], pool = POOL.slice();
     let hh = h; while (picks.length < 3 && pool.length) { const c = pool.splice(hh % pool.length, 1)[0]; hh = Math.imul(hh ^ 0x9e37, 16777619) >>> 0; if (!picks.some(id => POOL.find(x => x.id === id).ev === c.ev)) picks.push(c.id) }
@@ -22,7 +23,7 @@ function load() {
   }
   return s;
 }
-const save = s => localStorage.setItem('pd.daily', JSON.stringify(s));
+const save = s => localStorage.setItem(DK, JSON.stringify(s));
 let ctx = null;
 export function track(ev, n = 1) {
   const s = load(); let changed = false;

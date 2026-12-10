@@ -8,6 +8,7 @@ import { initTrades } from './echanges.js';
 import { loadMobileNet, classifyExtra, fromExtra, EXTRA_OBJECTS } from './extra.js';
 import { POOL } from './data.js';
 import { initRares, maybeRare } from './rares.js';
+import { DEMO, demoRpc, demoBadge } from './demo.js';
 import { initDaily, renderPill as dailyPill } from './daily.js';
 import { armThrow, autoThrow, disarm as disarmThrow, takeOrb, hideTarget, SFX, popText } from './throw.js';
 import { SPECIES, STARTERS, TYPES, mult, fromObject, rollRarity, rollStats, statsOf, img, RARITY, FR, PERMA, spotSpecies, EVO } from './data.js';
@@ -15,6 +16,7 @@ import { SPECIES, STARTERS, TYPES, mult, fromObject, rollRarity, rollStats, stat
 /* ============ API (Supabase RPC, publishable key only) ============ */
 const SB = 'https://rbuxtuftbcmesobxdawz.supabase.co', PK = 'sb_publishable_d-A7OMACyAEkLOv_BYaWeA_DdKNUv3K';
 async function rpc(fn, args = {}) {
+  if (DEMO) return demoRpc(fn, args);
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: PK, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
   const j = await r.json().catch(() => null);
   if (!r.ok) throw new Error(j?.message || 'Erreur réseau');
@@ -28,9 +30,9 @@ const W = () => innerWidth, H = () => innerHeight;
 const TEST = location.search.includes('test');
 
 const ck = () => (document.cookie.match(/(?:^|; )pdk=([a-f0-9]{20,})/) || [])[1];
-let KEY = localStorage.getItem('pd.key') || ck() || null, ME = null;
-function saveKey(k) { try { localStorage.setItem('pd.key', k); const ks = JSON.parse(localStorage.getItem('pd.keys') || '[]'); if (!ks.includes(k)) { ks.push(k); localStorage.setItem('pd.keys', JSON.stringify(ks.slice(-5))) } } catch { } document.cookie = `pdk=${k}; path=/; max-age=31536000; SameSite=Lax; Secure` }
-if (KEY) saveKey(KEY);
+let KEY = DEMO ? 'demo' : (localStorage.getItem('pd.key') || ck() || null), ME = null;
+function saveKey(k) { if (DEMO) return; try { localStorage.setItem('pd.key', k); const ks = JSON.parse(localStorage.getItem('pd.keys') || '[]'); if (!ks.includes(k)) { ks.push(k); localStorage.setItem('pd.keys', JSON.stringify(ks.slice(-5))) } } catch { } document.cookie = `pdk=${k}; path=/; max-age=31536000; SameSite=Lax; Secure` }
+if (KEY && !DEMO) saveKey(KEY);
 async function refresh() { ME = await rpc('pd_me', { p_key: KEY }); renderHud(); return ME }
 const lvlOf = xp => Math.floor(Math.sqrt(xp / 100)) + 1;
 
@@ -719,7 +721,8 @@ window.startBattle = async (mineId, i, j) => {
 
 /* ============ Boot ============ */
 async function boot() {
-  const h = location.hash.match(/^#k\/([a-f0-9]{20,})/);
+  if (DEMO) demoBadge();
+  const h = DEMO ? null : location.hash.match(/^#k\/([a-f0-9]{20,})/);
   if (h) { KEY = h[1]; saveKey(KEY); history.replaceState(null, '', location.pathname + location.search) }
   if (!KEY) return screenNoKey();
   try { await refresh() } catch { return toast('Connexion impossible. Réessaie.') }
