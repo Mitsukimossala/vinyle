@@ -33,7 +33,7 @@ async function refresh() { ME = await rpc('pd_me', { p_key: KEY }); renderHud();
 const lvlOf = xp => Math.floor(Math.sqrt(xp / 100)) + 1;
 
 /* ============ Camera + orientation (AR) ============ */
-let camOn = false, camP = null;
+let camOn = false, camP = null, camFacing = localStorage.getItem('pd.facing') || 'environment';
 // One camera stream at a time (iOS): concurrent calls share the same in-flight request instead of opening a 2nd stream.
 function startCam() {
   const v = $('#cam');
@@ -41,13 +41,14 @@ function startCam() {
   return camP ||= (async () => {
     try {
       v.srcObject?.getTracks().forEach(t => t.stop());
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: camFacing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
       v.srcObject = s; await v.play().catch(() => { }); camOn = true;
       s.getVideoTracks()[0]?.addEventListener('ended', () => { camOn = false });
     } catch { toast('Autorise la caméra dans Safari pour jouer en AR') }
     finally { camP = null }
   })();
 }
+window.flipCam = async () => { camFacing = camFacing === 'user' ? 'environment' : 'user'; localStorage.setItem('pd.facing', camFacing); const v = $('#cam'); v.srcObject?.getTracks().forEach(t => t.stop()); v.srcObject = null; camOn = false; camP = null; await startCam(); toast(camFacing === 'user' ? '🤳 Caméra avant' : '📷 Caméra arrière', 1400) };
 // iOS pauses/kills the camera when the app goes to background: restart it on return.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && camOn && !window._selfie) { const t = $('#cam').srcObject?.getVideoTracks()[0]; if (!t || t.readyState !== 'live') { camOn = false; startCam() } else $('#cam').play().catch(() => { }) } });
 let yaw = 0, pitch = 60, hasOri = false;
@@ -272,7 +273,7 @@ const loadCoco = () => cocoP ||= (async () => { if (TEST) await tf.setBackend('c
 
 let faceCache = null, faceAt = 0;
 window.fdbg = m => { window.__fdbg = m; console.log('FDBG', m); if (ME?.is_admin || TEST) { let d = $('#fdbg'); if (!d) { d = document.createElement('div'); d.id = 'fdbg'; d.style.cssText = 'position:fixed;left:8px;right:8px;top:64px;z-index:99;font:11px monospace;color:#f6e27a;background:#000a;padding:4px 8px;border-radius:6px;pointer-events:none'; document.body.appendChild(d) } d.textContent = '🛠 ' + m; clearTimeout(d.t); d.t = setTimeout(() => d.remove(), 12000) } };
-async function getFaces() { if (!faceCache || Date.now() - faceAt > 60000) { faceCache = (await rpc('pd_faces', { p_key: KEY })).filter(k => !k.me); faceAt = Date.now() } return faceCache }
+async function getFaces() { if (!faceCache || Date.now() - faceAt > 60000) { faceCache = await rpc('pd_faces', { p_key: KEY }); faceAt = Date.now() } return faceCache }
 const faceD = (q, t) => Math.min(dist(q, t.descr), ...(t.descrs || []).map(d => dist(q, d)));
 async function scanFaces(getSrc, frames = 1) {
   try {
@@ -613,7 +614,7 @@ window.stopSelfie = () => { window._selfie?.getTracks().forEach(t => t.stop()); 
 let scanLoop = 0;
 window.scanTrainer = async () => {
   sheet(null); clearWorld(); await startCam(); banner('SCAN DRESSEUR', 'Vise un pote de la bande');
-  const known = (await rpc('pd_faces', { p_key: KEY })).filter(k => !k.me); await window.CARDS?.photos();
+  const known = await rpc('pd_faces', { p_key: KEY }); await window.CARDS?.photos();
   try { await withTimeout(loadFA(), TEST ? 120000 : 45000, 'Le scan met trop de temps à charger') } catch (e) { banner(null); return toast(esc(e.message)) }
   const v = window.__scanImg || $('#cam'), layer = document.createElement('div'); layer.id = 'tscan'; document.body.appendChild(layer);
   setUI(`<button class="btn ghost" onclick="stopScanTrainer()">Terminer le scan</button>`);
@@ -713,6 +714,7 @@ async function boot() {
     return;
   }
   screenMain();
+  if (!window.__flip) { window.__flip = 1; const b = document.createElement('button'); b.id = 'camflip'; b.textContent = '🔄'; b.title = 'Changer de caméra'; b.style.cssText = 'position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 52px);z-index:6;width:40px;height:40px;border-radius:50%;background:rgba(10,10,12,.72);border:1px solid #d4af3766;font-size:18px;backdrop-filter:blur(8px)'; b.onclick = () => window.flipCam(); document.body.append(b) }
   if (!window.__rares) try { window.__rares = 1; initRares() } catch (e) { console.warn('rares', e) }
   if (!window.MAP) try { window.MAP = initMap({ rpc, key: () => KEY, me: () => ME, toast, esc, encounter, SPECIES, TYPES, RARITY, img, EVO }); window.MAP.onMain?.() } catch (e) { console.warn('map', e) }
   if (!window.PVP) window.PVP = initPvp({ rpc, key: () => KEY, me: () => ME, esc, img, SPECIES, TYPES, sheet, toast, setUI, banner, sleep, burst, flash, floatText, screenShake, moveName, center, creatureEl, anchor, clearWorld, startCam, askMotion, refresh, screenMain, W, H });
