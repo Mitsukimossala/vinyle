@@ -39,7 +39,7 @@ export async function demoRpc(fn, a = {}) {
   }
 }
 export function demoBadge() {
-  const b = document.createElement('div'); b.textContent = 'MODE DÉMO · rien n\'est sauvegardé';
+  const b = document.createElement('div'); b.id = 'demotag'; b.textContent = 'MODE DÉMO · rien n\'est sauvegardé';
   b.style.cssText = 'position:fixed;left:50%;bottom:calc(4px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;font:800 10px Manrope,system-ui;letter-spacing:1.5px;color:#111;background:#f6e27a;padding:3px 10px;border-radius:999px;pointer-events:none';
   document.body.append(b);
   // show any error on screen so a stuck tap can be reported

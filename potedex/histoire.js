@@ -8,7 +8,7 @@
            + événement window 'pd:story-markers' + window.PD_STORY.markers(). */
 import { champImg, CAST, CHAPTERS, LAST, BADGES, KINDS, rng, champName } from './story_data.js';
 
-let C, S = null, pos = null, geoId = null, heading = null, chipT = null, beacon = null, busy = false;
+let autoN = -1, C, S = null, pos = null, geoId = null, heading = null, chipT = null, beacon = null, busy = false;
 const $ = s => document.querySelector(s);
 const LS = /(^|[?&#])demo\b/.test(location.search + location.hash) ? 'pd.story.demo' : 'pd.story.p';
 const ARRIVE = 70;                        // mètres
@@ -121,7 +121,7 @@ function chip() {
   clearTimeout(chipT); chipT = setTimeout(chip, 2000);
   const main = !!$('#spotbar'); let el = $('#stchip');
   if (!main) { el?.remove(); dropBeacon(); return }
-  if (!el) { el = document.createElement('button'); el.id = 'stchip'; el.onclick = () => openStory(); document.body.append(el) }
+  if (!el) { el = document.createElement('button'); el.id = 'stchip'; el.onclick = e => { if (e.target.closest?.('.stj')) return openStory(); play() }; document.body.append(el) }
   if (!S) { el.className = 'stchip'; el.innerHTML = `<span class="ic">📖</span><span><b>Mode Histoire</b><small>Commence ton aventure</small></span>`; dropBeacon(); return }
   if (S.chapter >= LAST) { el.className = 'stchip'; el.innerHTML = `<span class="ic">👑</span><span><b>Champion·ne</b><small>Aventure terminée</small></span>`; dropBeacon(); return }
   const n = S.chapter, p = placeOf(n), pr = prog();
@@ -129,7 +129,9 @@ function chip() {
   if (pr.n === n && pr.phase === 'scan') sub = 'Scanne un objet et attrape un Mal';
   const here = arrived(n), rot = p && pos ? bearing(pos, p) - (heading ?? 0) : null;
   el.className = 'stchip' + (here && p ? ' here' : '');
+  if (here && p && !busy && !$('#stdlg') && !$('#sheet')?.innerHTML && !window.__encOn && autoN !== n && !(pr.n === n && pr.phase && pr.phase !== 'scan')) { autoN = n; setTimeout(() => { if ($('#spotbar') && !$('#stdlg')) play() }, 400) }
   el.innerHTML = `<span class="ic">${CHAPTERS[n].arena || CHAPTERS[n].league ? '🏟️' : '📖'}</span><span><b>Ch. ${n + 1} · ${C.esc(chTitle(n))}</b><small>${here && p ? 'Tu y es ! Touche pour commencer' : C.esc(sub)}</small></span>${rot != null && !here ? `<svg class="arr" viewBox="0 0 24 24" style="transform:rotate(${rot}deg)"><path d="M12 2l7 18-7-4-7 4z"/></svg>` : ''}`;
+  if (!el.querySelector('.stj')) el.insertAdjacentHTML('beforeend', '<span class="stj" style="margin-left:6px;padding:4px 7px;border-radius:9px;background:#0006;font-size:15px">📜</span>');
   // balise : un pilier de lumière dans la vraie direction du lieu (si < 600 m)
   if (p && pos && C.anchorAbs && dist(pos, p) < 600 && !here) {
     const b = bearing(pos, p);
@@ -149,6 +151,18 @@ function markers() {
 function publish() { const m = markers(); try { window.PD_MAP?.setMarkers?.('histoire', m) } catch {} dispatchEvent(new CustomEvent('pd:story-markers', { detail: m })) }
 
 /* ============ Journal ============ */
+async function play() {
+  if (!S) return openIntro();
+  if (busy || S.chapter >= LAST) return openStory();
+  const n = S.chapter, c = CHAPTERS[n], p = placeOf(n), pr = prog(), d = p && pos ? dist(pos, p) : null;
+  if (c.league && S.badges.length < 6) return say([['lumo', `La Ligue, c'est pour plus tard : il te faut les 6 badges. Tu en as ${S.badges.length}.`]]);
+  if (pr.n === n && pr.phase === 'scan') return say([['lumo', 'Scanne un objet autour de toi et attrape le Mal qui s\'y cache. Je te suis !']]);
+  if (pr.n === n && pr.phase === 'fight') return startFight(pr.k || 0);
+  if (pr.n === n && pr.phase === 'catch') return startCatch();
+  if (pr.n === n && pr.phase === 'ready') return storyGo();
+  if (arrived(n)) return storyGo();
+  return say([['lumo', `${fill(c.goal, n)}${p ? ` Direction ${p.name}${d != null ? `, à ${fmtD(d)}` : ''} : suis le pilier doré.` : ''}`]]);
+}
 async function openStory() {
   if (!S) return openIntro();
   const me = C.me(), n = S.chapter;
@@ -252,7 +266,13 @@ function openFightPicker(k) {
   <div style="padding:0 16px"><button class="btn" id="stfgo">⚔️ Combattre en AR</button></div>`);
   $('#stfgo').onclick = async () => { const p = prog(); setProg({ ...p, n, phase: 'fight', k, wins0: C.me().wins, live: true }); C.sheet(null); window._oppList = [opp]; window.startBattle(pick, 0, 0) };
 }
-async function startFight(k) { await C.refresh(); openFightPicker(k) }
+async function startFight(k) {
+  await C.refresh(); const n = S.chapter, opp = oppFor(n, k), f = CHAPTERS[n].fight[k];
+  const pick = C._pick || (C.me().catches.slice().sort((a, b) => b.level - a.level)[0])?.id; if (!pick) return C.toast('Il te faut un Mal !');
+  const w = f.who === 'champ' ? 'champ' : f.who;
+  await say([[w, `${C.SPECIES[opp.team[0].species].name}, niveau ${f.lvl}. ${k ? 'On remet ça !' : 'Prêt ? En garde !'}`]]);
+  const p = prog(); setProg({ ...p, n, phase: 'fight', k, wins0: C.me().wins, live: true }); window._oppList = [opp]; window.startBattle(pick, 0, 0);
+}
 async function startCatch() {
   const n = S.chapter, c = CHAPTERS[n], R = rng(S.seed + n * 7);
   const sp = speciesFor(c.catch.type, c.catch.lvl, R);
@@ -327,7 +347,8 @@ function dialog(name, role, text, w) {
   return new Promise(res => {
     let d = $('#stdlg'); if (!d) { d = document.createElement('div'); d.id = 'stdlg'; document.body.append(d) }
     d.className = 'stdlg ' + w;
-    d.innerHTML = `<div class="nm"><b>${C.esc(name)}</b><small>${C.esc(role)}</small></div><p></p><span class="nx">▼</span>`;
+    const face = w === 'champ' ? champImg(S.seed, S.chapter, CHAPTERS[S.chapter]) : CAST[w]?.img;
+    d.innerHTML = `${face ? `<img class="pt" src="${face}">` : ''}<div class="nm"><b>${C.esc(name)}</b><small>${C.esc(role)}</small></div><p></p><span class="nx">▼</span>`;
     const p = d.querySelector('p'); let i = 0, full = false;
     const tick = () => { if (full) return; i += 2; p.textContent = text.slice(0, i); if (i < text.length) setTimeout(tick, 18); else full = true };
     tick();
