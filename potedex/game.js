@@ -389,7 +389,6 @@ window.facePub = async (on, fromProfile) => {
 let scanning = false;
 window.scan = async () => {
   if (scanning) return;
-  if (window.SHOP && !window.SHOP.nearStop() && window.SHOP.freeScansLeft() <= 0) { banner('VA SUR UN POTESTOP', 'Hors des PoteStops : 3 Mals par heure max. Ouvre la Carte 🔷'); setTimeout(() => banner(null), 2800); return }
   scanning = true; window.dailyTrack?.('scan');
   const fr = document.createElement('div'); fr.className = 'scanframe'; fr.innerHTML = '<i></i><i></i><i></i><i></i><div class="ln"></div>'; document.body.append(fr);
   banner('SCAN EN COURS…', 'Garde l\'objet dans le cadre');
@@ -447,7 +446,7 @@ window.scan = async () => {
 /* ---- Encounter + PoteOrb catch ---- */
 let enc = null;
 function encounter(sp, rarity, source, spawnId) {
-  if (source === 'scan' && window.SHOP && !window.SHOP.nearStop()) { rarity = Math.min(rarity, 2); window.SHOP.useFreeScan() }
+  if (source === 'scan' && window.SHOP && !window.SHOP.nearStop()) { rarity = Math.min(rarity, 3) }
   clearWorld(); const s = SPECIES[sp];
   const el = creatureEl(sp, `${TYPES[s.type].i} ${s.name} · ${RARITY[rarity]}`); const a = anchor(el, { d: 3, h: .9 });
   enc = { sp, rarity, source, spawnId, a, tries: 0, rare: !!window.__rareNext }; window.__rareNext = false; window.__encOn = 1; setTimeout(() => window.SHOP?.orbChip(), 600);

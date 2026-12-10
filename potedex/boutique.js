@@ -122,7 +122,7 @@ async function loadCenters() {
 const SK = t => t.historic ? 'Monument' : t.tourism === 'artwork' ? 'Œuvre d\'art' : t.amenity === 'fountain' ? 'Fontaine' : t.amenity === 'place_of_worship' ? 'Lieu de culte' : t.railway ? 'Gare' : t.shop ? 'Boutique' : 'Point d\'intérêt';
 function paint() {
   if (!window.MAP?.addLayer) return;
-  window.MAP.addLayer('stops', stops.map(s => ({ lat: s.lat, lng: s.lng, icon: '🔷', sub: 'PoteStop · récompenses + scan sans limite', title: s.name, cta: 'Faire tourner', radius: 40, onClick: () => spin(s) })));
+  window.MAP.addLayer('stops', stops.map(s => ({ lat: s.lat, lng: s.lng, icon: '🔷', sub: 'PoteStop · récompenses + Mals plus rares', title: s.name, cta: 'Faire tourner', radius: 40, onClick: () => spin(s) })));
   window.MAP.addLayer('centres', centers.map(c => ({ lat: c.lat, lng: c.lng, icon: '🏥', sub: 'Centre Pote · ' + (KIND[c.kind] || 'Lieu'), title: c.name || KIND[c.kind] || 'Centre Pote', cta: 'Soigner mes Mals', radius: 80, onClick: () => api.heal(c.id) })));
 }
 
