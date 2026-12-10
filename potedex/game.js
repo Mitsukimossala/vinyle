@@ -733,7 +733,7 @@ async function boot() {
     return;
   }
   screenMain();
-  if (!window.__flip) { window.__flip = 1; const b = document.createElement('button'); b.id = 'camflip'; b.textContent = '🔄'; b.title = 'Changer de caméra'; b.style.cssText = 'position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 52px);z-index:6;width:40px;height:40px;border-radius:50%;background:rgba(10,10,12,.72);border:1px solid #d4af3766;font-size:18px;backdrop-filter:blur(8px)'; b.onclick = () => window.flipCam(); document.body.append(b) }
+  if (!window.__flip) { window.__flip = 1; const b = document.createElement('button'); b.id = 'camflip'; b.textContent = '🔄'; b.title = 'Changer de caméra'; b.style.cssText = 'position:fixed;right:44px;top:calc(env(safe-area-inset-top) + 172px);z-index:6;width:40px;height:40px;border-radius:50%;background:rgba(10,10,12,.72);border:1px solid #d4af3766;font-size:18px;backdrop-filter:blur(8px)'; b.onclick = () => window.flipCam(); document.body.append(b) }
   if (!window.__daily) try { window.__daily = 1; initDaily({ rpc, key: () => KEY, me: () => ME, esc, img, sheet, toast }); dailyPill() } catch (e) { console.warn('daily', e) }
   if (!window.__rares) try { window.__rares = 1; initRares() } catch (e) { console.warn('rares', e) }
   if (!window.MAP) try { window.MAP = initMap({ rpc, key: () => KEY, me: () => ME, toast, esc, encounter, SPECIES, TYPES, RARITY, img, EVO }); window.MAP.onMain?.() } catch (e) { console.warn('map', e) }

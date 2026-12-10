@@ -225,8 +225,20 @@ export function initMap(ctx) {
     const t = now();
     for (const m of [map, mini]) { if (!m?._pd) continue;
       for (const s of spawns()) { const mk = m._pd.mals.get(s.id); if (mk) mk.setLatLng(path(s, t)) }
+      if (m === mini) spreadMini(m);
       if (m === map && m._pd.line) { const tt = tgtLL(); if (tt) m._pd.line.setLatLngs([[pos.lat, pos.lng], tt]) } }
     if (map && ts - lastCardT > 700) { lastCardT = ts; updCard() }
+  }
+  // keep minimap dots apart and inside the ring
+  function spreadMini(m) {
+    const sz = m.getSize(), c = { x: sz.x / 2, y: sz.y / 2 }, R = Math.min(sz.x, sz.y) / 2 - 9;
+    const mks = [...m._pd.mals.values()], pts = mks.map(mk => m.latLngToContainerPoint(mk.getLatLng()));
+    for (let it = 0; it < 4; it++) for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) { const dx = pts[j].x - pts[i].x, dy = pts[j].y - pts[i].y, d = Math.hypot(dx, dy) || .01; if (d < 13) { const k = (13 - d) / 2, ux = dx / d, uy = dy / d; pts[i].x -= ux * k; pts[i].y -= uy * k; pts[j].x += ux * k; pts[j].y += uy * k } }
+      const dx = pts[i].x - c.x, dy = pts[i].y - c.y, d = Math.hypot(dx, dy); if (d > R) { pts[i].x = c.x + dx / d * R; pts[i].y = c.y + dy / d * R }
+      if (d < 16) { const a = d ? Math.atan2(dy, dx) : i; pts[i].x = c.x + Math.cos(a) * 16; pts[i].y = c.y + Math.sin(a) * 16 }
+    }
+    mks.forEach((mk, i) => mk.setLatLng(m.containerPointToLatLng(pts[i])));
   }
   const startTick = () => { if (!raf) raf = requestAnimationFrame(tick) };
 
