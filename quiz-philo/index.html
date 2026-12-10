@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quiz Philo</title>
+<style>body{font-family:-apple-system,sans-serif;background:#111;color:#fff;margin:0;padding:20px;text-align:center}
+.card{background:#222;border-radius:16px;padding:20px;margin:20px auto;max-width:420px}
+button{display:block;width:100%;margin:8px 0;padding:14px;border:0;border-radius:12px;background:#333;color:#fff;font-size:16px}
+.ok{background:#1a7f37!important}.ko{background:#b42318!important}h2{font-size:19px}#s{opacity:.7}</style></head><body>
+<h1>🧠 Conscience & Inconscient</h1><div id="s"></div><div class="card" id="c"></div>
+<script>
+const Q=[
+["Descartes : « Je ___ donc je suis »",["pense","doute","rêve"],0,"Même en doutant de tout, je suis sûr que je pense."],
+["Un mot qui sort à la place d'un autre, c'est…",["un rêve","un lapsus","une hallucination"],1,"Freud y voit un désir inconscient."],
+["Qui a inventé la psychanalyse ?",["Sartre","Descartes","Freud"],2,"Freud, début du XXe siècle."],
+["Selon Freud, les désirs gênants sont…",["oubliés pour toujours","refoulés","contrôlés"],1,"Refoulés : ils restent actifs sans qu'on le sache."],
+["« Le moi n'est pas ___ dans sa propre maison »",["maître","libre","seul"],0,"Phrase de Freud."],
+["Pour Freud, le rêve est…",["du hasard","la voie royale vers l'inconscient","une prémonition"],1,"Le rêve réalise un désir caché."],
+["Dire « c'est pas moi, c'est mon inconscient », pour Sartre c'est…",["de la sincérité","de la mauvaise foi","de la science"],1,"On fuit sa responsabilité."],
+["Sartre pense que l'homme est…",["condamné à être libre","esclave de ses pulsions","sans conscience"],0,"Donc toujours responsable."],
+["La conscience, c'est…",["savoir ce qu'on pense et fait","dormir","l'inconscient"],0,"Définition de base pour l'intro."],
+["Ordre de l'intro ?",["plan, exemple, question","exemple, définitions, question, plan","question, conclusion"],1,"Exemple → définitions → problème → annonce."],
+["Plan type en 3 parties",["oui, mais, donc","non, non, oui","avant, pendant, après"],0,"I Descartes, II Freud, III Sartre."],
+["Partie I de ton plan",["Freud","Sartre","Descartes"],2,"La conscience me rend sûr de moi."]];
+let i=0,sc=0;const c=document.getElementById('c'),s=document.getElementById('s');
+function show(){if(i>=Q.length){c.innerHTML=`<h2>Score : ${sc}/${Q.length} ${sc>=10?'🔥 prêt pour le 20':'💪 refais un tour'}</h2><button onclick="i=0;sc=0;show()">Rejouer</button>`;s.textContent='';return}
+const q=Q[i];s.textContent=`Question ${i+1}/${Q.length} · Score ${sc}`;
+c.innerHTML=`<h2>${q[0]}</h2>`+q[1].map((o,k)=>`<button onclick="ans(this,${k})">${o}</button>`).join('')+'<p id="e"></p>'}
+function ans(b,k){const q=Q[i],bs=c.querySelectorAll('button');bs.forEach(x=>x.disabled=true);
+bs[q[2]].classList.add('ok');if(k===q[2])sc++;else b.classList.add('ko');
+document.getElementById('e').textContent=q[3];setTimeout(()=>{i++;show()},1800)}
+show();
+</script></body></html>
